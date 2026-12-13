@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/wear_calendar_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../../domain/entities/wear_log.dart';
@@ -9,10 +10,12 @@ import '../theme/sillage_theme.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
+import 'wear_calendar_screen.dart';
 
 /// Full fragrance inspection screen featuring:
 /// - Animated interactive Olfactory Pyramid (Top / Heart / Base)
 /// - Smart Bottle Tracker with 1..10 sprays wear logging (0.1 ml per spray)
+/// - Automatic sync with Daily Wear Calendar
 /// - Low-stock alert banner when remaining volume < 15%
 /// - Persisted SQLite wear history
 class PerfumeDetailScreen extends StatefulWidget {
@@ -45,6 +48,14 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
     }
   }
 
+  void _openWearCalendar() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const WearCalendarScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = SillageScope.of(context);
@@ -74,6 +85,16 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
               ?.copyWith(color: palette.secondaryText),
         ),
         actions: [
+          IconButton(
+            tooltip: strings.isArabic
+                ? 'تقويم الاستخدام اليومي'
+                : 'Daily Wear Calendar',
+            onPressed: _openWearCalendar,
+            icon: Icon(
+              Icons.calendar_month_rounded,
+              color: palette.accentText,
+            ),
+          ),
           IconButton(
             tooltip: perfume.isFavorite
                 ? strings.favoriteRemove
@@ -225,6 +246,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                         vertical: 12,
                       ),
                       isHighlighted: true,
+                      onTap: _openWearCalendar,
                       child: Row(
                         children: [
                           Icon(
@@ -238,6 +260,11 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                               _liveAnnouncement!,
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
+                          ),
+                          Icon(
+                            Icons.calendar_month_rounded,
+                            size: 18,
+                            color: palette.accentText,
                           ),
                         ],
                       ),
@@ -405,18 +432,36 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
 
                 const SizedBox(height: 20),
 
-                // Recent Wear History Card
+                // Recent Wear History Card + Calendar Link
                 LiquidGlassCard(
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          strings.recentWearHistory,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                strings.recentWearHistory,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _openWearCalendar,
+                            icon: Icon(
+                              Icons.calendar_month_rounded,
+                              size: 18,
+                              color: palette.accentText,
+                            ),
+                            label: Text(
+                              strings.isArabic ? 'التقويم' : 'Calendar',
+                              style: TextStyle(color: palette.accentText),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       if (_history.isEmpty)
@@ -604,6 +649,23 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
         spraysUsed: sprays,
         occasion: selectedOccasion,
       );
+
+      // Sync automatically to the Daily Wear Calendar
+      await WearCalendarService.addEntry(
+        WearLogEntry(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          dateKey: WearCalendarService.formatDateKey(DateTime.now()),
+          perfumeId: perfume.id,
+          nameAr: perfume.localizedName(true),
+          nameEn: perfume.localizedName(false),
+          brandAr: perfume.localizedBrand(true),
+          brandEn: perfume.localizedBrand(false),
+          colorHex: perfume.liquidColorHex,
+          sprays: sprays,
+          note: selectedOccasion.localizedLabel(strings.isArabic),
+        ),
+      );
+
       await _loadHistory();
       if (mounted) {
         setState(() {
