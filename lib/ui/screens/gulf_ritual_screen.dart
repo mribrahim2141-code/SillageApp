@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -50,7 +49,7 @@ class _SprayOption {
   final String nameEn;
   final String brandAr;
   final String brandEn;
-  final OlfactoryFamily family;
+  final String familyKey;
   final int colorHex;
 
   const _SprayOption({
@@ -59,7 +58,7 @@ class _SprayOption {
     required this.nameEn,
     required this.brandAr,
     required this.brandEn,
-    required this.family,
+    required this.familyKey,
     required this.colorHex,
   });
 }
@@ -181,7 +180,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       nameEn: 'Ombre Nomade',
       brandAr: 'لويس فويتون',
       brandEn: 'Louis Vuitton',
-      family: OlfactoryFamily.woodyOud,
+      familyKey: 'woodyOud',
       colorHex: 0xFF6B3E17,
     ),
     _SprayOption(
@@ -190,7 +189,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       nameEn: 'Baccarat Rouge 540',
       brandAr: 'مايسون فرانسيس',
       brandEn: 'MFK',
-      family: OlfactoryFamily.amberSpicy,
+      familyKey: 'amberSpicy',
       colorHex: 0xFFC84B31,
     ),
     _SprayOption(
@@ -199,7 +198,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       nameEn: 'Aventus',
       brandAr: 'كريد',
       brandEn: 'Creed',
-      family: OlfactoryFamily.freshCitrus,
+      familyKey: 'freshCitrus',
       colorHex: 0xFF39A7B8,
     ),
     _SprayOption(
@@ -208,7 +207,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       nameEn: 'Sauvage Elixir',
       brandAr: 'ديور',
       brandEn: 'Dior',
-      family: OlfactoryFamily.aromaticFougere,
+      familyKey: 'aromaticFougere',
       colorHex: 0xFF3C5388,
     ),
   ];
@@ -230,7 +229,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
         nameEn: p.localizedName(false),
         brandAr: p.localizedBrand(true),
         brandEn: p.localizedBrand(false),
-        family: p.family,
+        familyKey: p.family.name,
         colorHex: p.liquidColorHex,
       );
     }
@@ -253,25 +252,31 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
     _SprayOption spray,
   ) {
     int score = 84;
+    final fam = spray.familyKey.toLowerCase();
+    final isRichWarm = fam.contains('wood') ||
+        fam.contains('oud') ||
+        fam.contains('amber') ||
+        fam.contains('oriental') ||
+        fam.contains('spicy') ||
+        fam.contains('leather') ||
+        fam.contains('smok');
+    final isFreshCitrus = fam.contains('citrus') ||
+        fam.contains('fresh') ||
+        fam.contains('aquatic') ||
+        fam.contains('green');
 
     // Musk and Taif Rose act as universal bridges for any spray family
     if (oil.id == 'white_musk' || oil.id == 'taif_rose') {
       score += 8;
-    } else if (spray.family == OlfactoryFamily.woodyOud ||
-        spray.family == OlfactoryFamily.amberSpicy ||
-        spray.family == OlfactoryFamily.leatherSmoky) {
+    } else if (isRichWarm) {
       score += 7;
-    } else if (spray.family == OlfactoryFamily.freshCitrus &&
-        oil.intensity >= 5) {
+    } else if (isFreshCitrus && oil.intensity >= 5) {
       score -= 8; // Heavy Assam oud vs crisp citrus needs moderation
     }
 
-    if (bakhoor.id == 'hojari' &&
-        spray.family == OlfactoryFamily.freshCitrus) {
+    if (bakhoor.id == 'hojari' && isFreshCitrus) {
       score += 6;
-    } else if (bakhoor.smokeWeight >= 3 &&
-        (spray.family == OlfactoryFamily.woodyOud ||
-            spray.family == OlfactoryFamily.amberSpicy)) {
+    } else if (bakhoor.smokeWeight >= 3 && isRichWarm) {
       score += 5;
     }
 
@@ -293,8 +298,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
 
     final String tipAr;
     final String tipEn;
-    if (oil.id == 'indian' &&
-        spray.family == OlfactoryFamily.freshCitrus) {
+    if (oil.id == 'indian' && isFreshCitrus) {
       tipAr =
           'العود الهندي حاد بطبعه؛ اكتفِ بمسحة خفيفة خلف الأذن واتركها تبرد 3 دقائق قبل رش العطر الحمضي.';
       tipEn =
