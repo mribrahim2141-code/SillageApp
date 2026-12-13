@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/weather_service.dart';
 import '../../domain/entities/enums.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -8,10 +9,72 @@ import '../widgets/perfume_bottle_painter.dart';
 import 'perfume_detail_screen.dart';
 
 /// Screen 3: Daily Scent & Weather Advisor (توصية اليوم)
-/// Climate presets + manual temperature/humidity & occasion selector ->
+/// Live Open-Meteo weather sync + climate presets + manual sliders & occasion selector ->
 /// Ranks Top 3 Single Perfumes + Top 2 Layering Combos.
-class DailyScentScreen extends StatelessWidget {
+class DailyScentScreen extends StatefulWidget {
   const DailyScentScreen({super.key});
+
+  @override
+  State<DailyScentScreen> createState() => _DailyScentScreenState();
+}
+
+class _DailyScentScreenState extends State<DailyScentScreen> {
+  WeatherCity _selectedCity = WeatherService.cities.first;
+  bool _isFetchingWeather = false;
+  String? _weatherStatusMessage;
+  bool _weatherFetchSuccess = false;
+  bool _didAutoFetch = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didAutoFetch) {
+      _didAutoFetch = true;
+      final controller = SillageScope.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncLiveWeather(controller, controller.strings.isArabic);
+        }
+      });
+    }
+  }
+
+  Future<void> _syncLiveWeather(
+    SillageController controller,
+    bool isArabic,
+  ) async {
+    if (_isFetchingWeather) return;
+    setState(() {
+      _isFetchingWeather = true;
+    });
+
+    final data = await WeatherService.fetchCurrentWeather(_selectedCity);
+    if (!mounted) return;
+
+    if (data != null) {
+      final safeTemp = data.temperatureC.clamp(5, 48);
+      final safeHumidity = data.humidityPct.clamp(10, 95);
+      controller.updateClimate(
+        tempC: safeTemp,
+        humidityPct: safeHumidity,
+      );
+      setState(() {
+        _isFetchingWeather = false;
+        _weatherFetchSuccess = true;
+        _weatherStatusMessage = isArabic
+            ? 'طقس ${data.cityNameAr} المباشر: ${data.temperatureC}°C • رطوبة ${data.humidityPct}%'
+            : 'Live ${data.cityNameEn}: ${data.temperatureC}°C • ${data.humidityPct}% humidity';
+      });
+    } else {
+      setState(() {
+        _isFetchingWeather = false;
+        _weatherFetchSuccess = false;
+        _weatherStatusMessage = isArabic
+            ? 'تعذّر تحديث الطقس الحي — يمكنك الضبط يدوياً أدناه'
+            : 'Live weather unavailable — adjust manually below';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +103,119 @@ class DailyScentScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Live Weather Sync Row
+              Row(
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 18,
+                    color: palette.accentText,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<WeatherCity>(
+                        value: _selectedCity,
+                        isDense: true,
+                        dropdownColor: palette.isDark
+                            ? const Color(0xFF16161D)
+                            : const Color(0xFFF7F4EE),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                        items: WeatherService.cities.map((city) {
+                          return DropdownMenuItem<WeatherCity>(
+                            value: city,
+                            child: Text(
+                              strings.isArabic ? city.nameAr : city.nameEn,
+                            ),
+                          );
+                        }).toList(growable: false),
+                        onChanged: (city) {
+                          if (city != null) {
+                            setState(() => _selectedCity = city);
+                            _syncLiveWeather(controller, strings.isArabic);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: _isFetchingWeather
+                        ? null
+                        : () => _syncLiveWeather(controller, strings.isArabic),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      side: BorderSide(
+                        color: palette.primaryAccent.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    icon: _isFetchingWeather
+                        ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.accentText,
+                            ),
+                          )
+                        : Icon(
+                            Icons.sync_rounded,
+                            size: 16,
+                            color: palette.accentText,
+                          ),
+                    label: Text(
+                      strings.isArabic ? 'طقس حي' : 'Live Sync',
+                      style: TextStyle(
+                        color: palette.accentText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_weatherStatusMessage != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (_weatherFetchSuccess
+                            ? palette.primaryAccent
+                            : palette.secondaryText)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _weatherFetchSuccess
+                            ? Icons.cloud_done_outlined
+                            : Icons.cloud_off_outlined,
+                        size: 16,
+                        color: _weatherFetchSuccess
+                            ? palette.accentText
+                            : palette.secondaryText,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _weatherStatusMessage!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
               Semantics(
                 header: true,
                 child: Text(
