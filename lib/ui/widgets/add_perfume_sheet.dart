@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../../l10n/note_translations.dart';
+import '../screens/barcode_scanner_screen.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 
@@ -31,6 +32,8 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
   int _selectedColorHex = 0xFFD4AF37;
   final Set<String> _selectedSeasons = {'Autumn', 'Winter'};
   bool _isSaving = false;
+  String? _scanFeedback;
+  bool _scanMatched = false;
 
   static const List<(int hex, String nameEn, String nameAr)> _liquidSwatches = [
     (0xFFD4AF37, 'Amber Gold', 'ذهبي عنبري'),
@@ -57,6 +60,33 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     _heartNotesController.dispose();
     _baseNotesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openBarcodeScanner(bool isArabic) async {
+    final result = await Navigator.of(context).push<ScannedPerfumeMatch>(
+      MaterialPageRoute(
+        builder: (_) => BarcodeScannerScreen(isArabic: isArabic),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() {
+      if (result.nameEn != null && result.nameEn!.isNotEmpty) {
+        _nameEnController.text = result.nameEn!;
+        _nameArController.text = result.nameAr ?? result.nameEn!;
+        _brandEnController.text = result.brandEn ?? '';
+        _brandArController.text = result.brandAr ?? result.brandEn ?? '';
+        _scanMatched = true;
+        _scanFeedback = isArabic
+            ? 'تم التعرف على العطر تلقائياً (${result.barcode})'
+            : 'Perfume matched automatically (${result.barcode})';
+      } else {
+        _scanMatched = false;
+        _scanFeedback = isArabic
+            ? 'تم مسح الباركود (${result.barcode}) — أكمل بيانات العطر أدناه'
+            : 'Barcode scanned (${result.barcode}) — enter details below';
+      }
+    });
   }
 
   @override
@@ -111,6 +141,66 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _openBarcodeScanner(strings.isArabic),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: const BorderSide(color: Color(0xFFD4AF37), width: 1.2),
+                      foregroundColor: const Color(0xFFD4AF37),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label: Text(
+                      strings.isArabic
+                          ? 'مسح باركود العطر بالكاميرا'
+                          : 'Scan Perfume Barcode',
+                    ),
+                  ),
+                  if (_scanFeedback != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (_scanMatched
+                                ? const Color(0xFFD4AF37)
+                                : palette.secondaryText)
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: (_scanMatched
+                                  ? const Color(0xFFD4AF37)
+                                  : palette.secondaryText)
+                              .withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _scanMatched
+                                ? Icons.verified_rounded
+                                : Icons.info_outline_rounded,
+                            size: 18,
+                            color: _scanMatched
+                                ? const Color(0xFFD4AF37)
+                                : palette.secondaryText,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _scanFeedback!,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameEnController,
