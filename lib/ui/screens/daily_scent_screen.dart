@@ -6,10 +6,11 @@ import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
+import 'gulf_ritual_screen.dart';
 import 'perfume_detail_screen.dart';
 
 /// Screen 3: Daily Scent & Weather Advisor (توصية اليوم)
-/// Live Open-Meteo weather sync + climate presets + manual sliders & occasion selector ->
+/// Gulf Ritual Lab entry + Live Open-Meteo weather sync + climate presets ->
 /// Ranks Top 3 Single Perfumes + Top 2 Layering Combos.
 class DailyScentScreen extends StatefulWidget {
   const DailyScentScreen({super.key});
@@ -93,6 +94,68 @@ class _DailyScentScreenState extends State<DailyScentScreen> {
           child: Text(
             strings.dailyScentTitle,
             style: Theme.of(context).textTheme.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Gulf Perfuming Ritual Lab Launch Banner
+        LiquidGlassCard(
+          ambientColor: const Color(0xFF6B3E17),
+          padding: const EdgeInsets.all(14),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const GulfRitualScreen(),
+              ),
+            );
+          },
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.primaryAccent.withValues(alpha: 0.18),
+                  border: Border.all(
+                    color: palette.primaryAccent.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  color: palette.accentText,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.isArabic
+                          ? 'مختبر التطيّب الخليجي الملكي'
+                          : 'Gulf Oud & Bakhoor Ritual Lab',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: palette.accentText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.isArabic
+                          ? 'دمج دهن العود والبخور مع العطور الفرنسية وحاسبة التولة'
+                          : 'Layer Dehn Al-Oud & Bakhoor with sprays + Tola calculator',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: palette.accentText,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
