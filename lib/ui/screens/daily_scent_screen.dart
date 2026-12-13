@@ -8,9 +8,10 @@ import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import 'gulf_ritual_screen.dart';
 import 'perfume_detail_screen.dart';
+import 'wear_calendar_screen.dart';
 
 /// Screen 3: Daily Scent & Weather Advisor (توصية اليوم)
-/// Gulf Ritual Lab entry + Live Open-Meteo weather sync + climate presets ->
+/// Gulf Ritual Lab + Wear Calendar entries + Live Open-Meteo weather sync ->
 /// Ranks Top 3 Single Perfumes + Top 2 Layering Combos.
 class DailyScentScreen extends StatefulWidget {
   const DailyScentScreen({super.key});
@@ -98,43 +99,42 @@ class _DailyScentScreenState extends State<DailyScentScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Gulf Perfuming Ritual Lab Launch Banner
-        LiquidGlassCard(
-          ambientColor: const Color(0xFF6B3E17),
-          padding: const EdgeInsets.all(14),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const GulfRitualScreen(),
-              ),
-            );
-          },
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.primaryAccent.withValues(alpha: 0.18),
-                  border: Border.all(
-                    color: palette.primaryAccent.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: palette.accentText,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+        // Quick-Access Luxury Modules Row (Gulf Ritual Lab + Wear Calendar)
+        Row(
+          children: [
+            Expanded(
+              child: LiquidGlassCard(
+                ambientColor: const Color(0xFF6B3E17),
+                padding: const EdgeInsets.all(14),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GulfRitualScreen(),
+                    ),
+                  );
+                },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: palette.primaryAccent.withValues(alpha: 0.18),
+                        border: Border.all(
+                          color: palette.primaryAccent.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 20,
+                        color: palette.accentText,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Text(
-                      strings.isArabic
-                          ? 'مختبر التطيّب الخليجي الملكي'
-                          : 'Gulf Oud & Bakhoor Ritual Lab',
+                      strings.isArabic ? 'التطيّب الخليجي' : 'Gulf Ritual Lab',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: palette.accentText,
                             fontWeight: FontWeight.w700,
@@ -143,20 +143,65 @@ class _DailyScentScreenState extends State<DailyScentScreen> {
                     const SizedBox(height: 2),
                     Text(
                       strings.isArabic
-                          ? 'دمج دهن العود والبخور مع العطور الفرنسية وحاسبة التولة'
-                          : 'Layer Dehn Al-Oud & Bakhoor with sprays + Tola calculator',
+                          ? 'دهن العود والبخور والتولة'
+                          : 'Oud, Bakhoor & Tola',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: palette.accentText,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: LiquidGlassCard(
+                ambientColor: const Color(0xFFD4AF37),
+                padding: const EdgeInsets.all(14),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WearCalendarScreen(),
+                    ),
+                  );
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: palette.primaryAccent.withValues(alpha: 0.18),
+                        border: Border.all(
+                          color: palette.primaryAccent.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.calendar_month_rounded,
+                        size: 20,
+                        color: palette.accentText,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      strings.isArabic ? 'تقويم الاستخدام' : 'Wear Calendar',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: palette.accentText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.isArabic
+                          ? 'سجل التطيّب والإحصائيات'
+                          : 'Daily logs & top scents',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
 
