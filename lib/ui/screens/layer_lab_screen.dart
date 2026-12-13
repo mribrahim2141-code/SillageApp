@@ -1,0 +1,837 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/entities/perfume.dart';
+import '../../l10n/note_translations.dart';
+import '../state/sillage_controller.dart';
+import '../theme/sillage_theme.dart';
+import '../widgets/compatibility_gauge.dart';
+import '../widgets/liquid_glass_card.dart';
+import '../widgets/olfactory_pyramid.dart';
+import '../widgets/perfume_bottle_painter.dart';
+
+/// Screen 2: Layer Lab (مختبر الدمج) — Dual glass selector slots, Smart Auto-Match,
+/// live animated compatibility gauge, golden bridge notes, spraying protocol & saved recipes.
+class LayerLabScreen extends StatefulWidget {
+  const LayerLabScreen({super.key});
+
+  @override
+  State<LayerLabScreen> createState() => _LayerLabScreenState();
+}
+
+class _LayerLabScreenState extends State<LayerLabScreen> {
+  String? _statusAnnouncement;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = SillageScope.of(context);
+    final strings = controller.strings;
+    final palette = SillageTheme.paletteOf(context);
+
+    final first = controller.labFirstPerfume;
+    final second = controller.labSecondPerfume;
+    final result = controller.currentLayeringResult;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+      children: [
+        // Header + Smart Auto-Match Button
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  strings.layerLabTitle,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: controller.perfumes.length < 2
+                  ? null
+                  : () {
+                      final best = controller.runSmartAutoMatch();
+                      if (best != null) {
+                        setState(() {
+                          _statusAnnouncement = strings.isArabic
+                              ? 'تم اختيار أفضل توليفة (${best.score}%): ${best.basePerfume.nameAr} + ${best.topPerfume.nameAr}'
+                              : 'Auto-Matched best pair (${best.score}%): ${best.basePerfume.nameEn} + ${best.topPerfume.nameEn}';
+                        });
+                      }
+                    },
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: Text(strings.smartAutoMatch),
+            ),
+          ],
+        ),
+
+        if (_statusAnnouncement != null) ...[
+          const SizedBox(height: 12),
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: LiquidGlassCard(
+              isHighlighted: true,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: palette.accentText,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _statusAnnouncement!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: palette.primaryText,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 14),
+
+        // Dual Glass Selector Slots
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _BottleSelectorSlot(
+                title: strings.selectBase,
+                perfume: first,
+                isArabic: strings.isArabic,
+                onTap: () => _openBottlePicker(
+                  context,
+                  controller,
+                  isFirstSlot: true,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 56, left: 6, right: 6),
+              child: IconButton.outlined(
+                tooltip: strings.swapPair,
+                onPressed: first != null || second != null
+                    ? controller.swapLabPerfumes
+                    : null,
+                icon: const Icon(Icons.swap_horiz_rounded),
+              ),
+            ),
+            Expanded(
+              child: _BottleSelectorSlot(
+                title: strings.selectTop,
+                perfume: second,
+                isArabic: strings.isArabic,
+                onTap: () => _openBottlePicker(
+                  context,
+                  controller,
+                  isFirstSlot: false,
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 14),
+
+        // Live Weather Factor Strip
+        LiquidGlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.thermostat_rounded,
+                    size: 18,
+                    color: palette.accentText,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${strings.temperatureLabel}: ${controller.tempC}°C',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                  Icon(
+                    Icons.water_drop_outlined,
+                    size: 16,
+                    color: palette.accentText,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${strings.humidityLabel}: ${controller.humidityPct}%',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
+              ),
+              Semantics(
+                label: '${strings.temperatureLabel}: ${controller.tempC}°C',
+                child: Slider(
+                  value: controller.tempC.toDouble(),
+                  min: 5,
+                  max: 48,
+                  divisions: 43,
+                  label: '${controller.tempC}°C',
+                  onChanged: (v) => controller.updateClimate(tempC: v.round()),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        if (result == null)
+          LiquidGlassCard(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.science_outlined,
+                  size: 40,
+                  color: palette.accentText,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  strings.pickTwoPrompt,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          )
+        else ...[
+          // Live Compatibility Gauge + Anchor/Lift Ordering Card
+          LiquidGlassCard(
+            ambientColor: Color(result.basePerfume.liquidColorHex),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: CompatibilityGauge(
+                    score: result.score,
+                    strings: strings,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  result.localizedRationale(strings.isArabic),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+
+                // Anchor vs. Lift Order Steps
+                Row(
+                  children: [
+                    Expanded(
+                      child: _OrderBadgeCard(
+                        stepNumber: '1',
+                        roleLabel: strings.anchorFirst,
+                        perfumeName:
+                            result.basePerfume.localizedName(strings.isArabic),
+                        sprayText: _formatSprayBadge(
+                          result.recommendedBaseSprays,
+                          result.basePerfume.concentration.isOil,
+                          strings.isArabic,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(
+                        strings.isArabic
+                            ? Icons.arrow_back_rounded
+                            : Icons.arrow_forward_rounded,
+                        color: palette.accentText,
+                      ),
+                    ),
+                    Expanded(
+                      child: _OrderBadgeCard(
+                        stepNumber: '2',
+                        roleLabel: strings.liftSecond,
+                        perfumeName:
+                            result.topPerfume.localizedName(strings.isArabic),
+                        sprayText: _formatSprayBadge(
+                          result.recommendedTopSprays,
+                          result.topPerfume.concentration.isOil,
+                          strings.isArabic,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 18),
+
+                // Golden Bridge Notes Section
+                Semantics(
+                  header: true,
+                  child: Text(
+                    strings.bridgeNotesTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: palette.accentText,
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (result.bridgeNotes.isEmpty)
+                  Text(
+                    strings.noBridgeNotes,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: result.bridgeNotes.map((note) {
+                      final localized =
+                          NoteTranslations.localize(note, strings.isArabic);
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.primaryAccent.withValues(
+                            alpha: palette.isDark ? 0.24 : 0.16,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: palette.primaryAccent,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.link_rounded,
+                              size: 14,
+                              color: palette.accentText,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              localized,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: palette.accentText,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(growable: false),
+                  ),
+
+                const SizedBox(height: 18),
+
+                // Application Protocol
+                Semantics(
+                  header: true,
+                  child: Text(
+                    strings.protocolTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: palette.glassSurfaceStrong,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.specularBorderEnd),
+                  ),
+                  child: Text(
+                    result.localizedProtocol(strings.isArabic),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          height: 1.55,
+                        ),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // Save Recipe Button
+                FilledButton.icon(
+                  onPressed: () => _openSaveRecipeDialog(
+                    context,
+                    controller,
+                    result.estimatedLongevityHours,
+                  ),
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: Text(strings.saveRecipeButton),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Merged Olfactory Pyramid
+          LiquidGlassCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    strings.mergedPyramidTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OlfactoryPyramidWidget(
+                  topNotes: result.mergedTopNotes,
+                  heartNotes: result.mergedHeartNotes,
+                  baseNotes: result.mergedBaseNotes,
+                  bridgeNotes: result.bridgeNotes,
+                  strings: strings,
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 20),
+
+        // Saved Recipes Section
+        Semantics(
+          header: true,
+          child: Text(
+            strings.savedRecipesTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (controller.recipes.isEmpty)
+          LiquidGlassCard(
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              strings.noSavedRecipes,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        else
+          ...controller.recipes.map((recipe) {
+            final base = controller.perfumeById(recipe.basePerfumeId);
+            final top = controller.perfumeById(recipe.topPerfumeId);
+            if (base == null || top == null) return const SizedBox.shrink();
+
+            final title =
+                '${base.localizedName(strings.isArabic)} + ${top.localizedName(strings.isArabic)}';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: LiquidGlassCard(
+                ambientColor: Color(base.liquidColorHex),
+                onTap: () => controller.openPairInLab(base.id!, top.id!),
+                semanticLabel:
+                    '$title — ${recipe.compatibilityScore}%',
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: palette.primaryAccent.withValues(
+                          alpha: palette.isDark ? 0.2 : 0.14,
+                        ),
+                        border: Border.all(color: palette.primaryAccent),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${recipe.compatibilityScore}%',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(
+                                color: palette.accentText,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '★ ${recipe.userRating.toStringAsFixed(1)} • ${recipe.longevityHours}${strings.hoursShort} • ${recipe.weatherTag}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: strings.delete,
+                      onPressed: () => controller.deleteRecipe(recipe.id!),
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        color: palette.warningColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  String _formatSprayBadge(int count, bool isOil, bool isArabic) {
+    if (isArabic) {
+      return isOil ? '$count مسحة' : '$count رشات';
+    }
+    return isOil
+        ? '$count ${count == 1 ? 'dab' : 'dabs'}'
+        : '$count ${count == 1 ? 'spray' : 'sprays'}';
+  }
+
+  Future<void> _openBottlePicker(
+    BuildContext context,
+    SillageController controller, {
+    required bool isFirstSlot,
+  }) async {
+    final strings = controller.strings;
+    final selected = await showModalBottomSheet<Perfume>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.72,
+          maxChildSize: 0.9,
+          builder: (ctx, scrollController) {
+            return SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              strings.choosePerfumeSheetTitle,
+                              style: Theme.of(ctx).textTheme.titleLarge,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: strings.cancel,
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.separated(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      itemCount: controller.perfumes.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (ctx, index) {
+                        final p = controller.perfumes[index];
+                        return LiquidGlassCard(
+                          ambientColor: Color(p.liquidColorHex),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          onTap: () => Navigator.of(ctx).pop(p),
+                          semanticLabel:
+                              '${p.localizedName(strings.isArabic)} — ${p.localizedBrand(strings.isArabic)}',
+                          child: Row(
+                            children: [
+                              PerfumeBottleWidget(
+                                fillRatio: p.remainingRatio,
+                                liquidColor: Color(p.liquidColorHex),
+                                concentration: p.concentration,
+                                width: 34,
+                                height: 50,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.localizedName(strings.isArabic),
+                                      style: Theme.of(ctx).textTheme.titleSmall,
+                                    ),
+                                    Text(
+                                      '${p.localizedBrand(strings.isArabic)} • ${p.concentration.localizedShort(strings.isArabic)}',
+                                      style: Theme.of(ctx).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (selected != null && selected.id != null) {
+      if (isFirstSlot) {
+        controller.selectLabFirstPerfume(selected.id);
+      } else {
+        controller.selectLabSecondPerfume(selected.id);
+      }
+    }
+  }
+
+  Future<void> _openSaveRecipeDialog(
+    BuildContext context,
+    SillageController controller,
+    int defaultLongevity,
+  ) async {
+    final strings = controller.strings;
+    final palette = SillageTheme.paletteOf(context);
+    double rating = 4.5;
+    int longevity = defaultLongevity;
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        strings.saveRecipeButton,
+                        style: Theme.of(sheetCtx).textTheme.titleLarge,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${strings.personalRating}: ${rating.toStringAsFixed(1)} / 5.0',
+                      style: Theme.of(sheetCtx).textTheme.titleSmall,
+                    ),
+                    Slider(
+                      value: rating,
+                      min: 1.0,
+                      max: 5.0,
+                      divisions: 8,
+                      label: rating.toStringAsFixed(1),
+                      onChanged: (v) => setSheetState(() => rating = v),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${strings.longevityLabel}: $longevity ${strings.hoursShort}',
+                      style: Theme.of(sheetCtx).textTheme.titleSmall?.copyWith(
+                            color: palette.accentText,
+                          ),
+                    ),
+                    Slider(
+                      value: longevity.toDouble(),
+                      min: 2,
+                      max: 16,
+                      divisions: 14,
+                      label: '$longevity ${strings.hoursShort}',
+                      onChanged: (v) =>
+                          setSheetState(() => longevity = v.round()),
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: () => Navigator.of(sheetCtx).pop(true),
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(strings.saveRecipeButton),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      await controller.saveCurrentRecipe(
+        userRating: rating,
+        longevityHours: longevity,
+      );
+      if (mounted) {
+        setState(() {
+          _statusAnnouncement = strings.recipeSavedMessage;
+        });
+      }
+    }
+  }
+}
+
+class _BottleSelectorSlot extends StatelessWidget {
+  const _BottleSelectorSlot({
+    required this.title,
+    required this.perfume,
+    required this.isArabic,
+    required this.onTap,
+  });
+
+  final String title;
+  final Perfume? perfume;
+  final bool isArabic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final selected = perfume;
+
+    return LiquidGlassCard(
+      ambientColor:
+          selected != null ? Color(selected.liquidColorHex) : null,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      semanticLabel: selected != null
+          ? '$title: ${selected.localizedName(isArabic)}'
+          : title,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 158),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.accentText,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            if (selected == null) ...[
+              Icon(
+                Icons.add_circle_outline_rounded,
+                size: 38,
+                color: palette.secondaryText,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ] else ...[
+              PerfumeBottleWidget(
+                fillRatio: selected.remainingRatio,
+                liquidColor: Color(selected.liquidColorHex),
+                concentration: selected.concentration,
+                width: 44,
+                height: 66,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                selected.localizedName(isArabic),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                selected.concentration.localizedShort(isArabic),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderBadgeCard extends StatelessWidget {
+  const _OrderBadgeCard({
+    required this.stepNumber,
+    required this.roleLabel,
+    required this.perfumeName,
+    required this.sprayText,
+  });
+
+  final String stepNumber;
+  final String roleLabel;
+  final String perfumeName;
+  final String sprayText;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: palette.glassSurfaceStrong,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: palette.specularBorderStart),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$stepNumber. $roleLabel',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.accentText,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              perfumeName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              sprayText,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

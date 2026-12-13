@@ -1,0 +1,385 @@
+import 'package:flutter/widgets.dart';
+
+import '../../domain/entities/enums.dart';
+import '../../domain/entities/layering_recipe.dart';
+import '../../domain/entities/perfume.dart';
+import '../../domain/entities/wear_log.dart';
+import '../../domain/repositories/sillage_repository.dart';
+import '../../domain/services/layering_engine.dart';
+import '../../l10n/app_strings.dart';
+import '../../l10n/note_translations.dart';
+
+/// Application state controller coordinating SQLite repository & [LayeringEngine].
+class SillageController extends ChangeNotifier {
+  SillageController({
+    required SillageRepository repository,
+    LayeringEngine engine = const LayeringEngine(),
+  })  : _repository = repository,
+        _engine = engine;
+
+  final SillageRepository _repository;
+  final LayeringEngine _engine;
+
+  bool _isLoading = true;
+  bool _isArabic = true;
+  bool _isDarkMode = true;
+  int _activeTabIndex = 0;
+
+  List<Perfume> _perfumes = const [];
+  List<LayeringRecipe> _recipes = const [];
+  List<WearLog> _wearLogs = const [];
+
+  // Wardrobe search/filter state
+  String _searchQuery = '';
+  OlfactoryFamily? _selectedFamily;
+  bool _favoritesOnly = false;
+
+  // Shared climate & occasion state
+  int _tempC = 24;
+  int _humidityPct = 45;
+  ScentOccasion _occasion = ScentOccasion.evening;
+
+  // Layer Lab selected perfume IDs
+  int? _labFirstPerfumeId;
+  int? _labSecondPerfumeId;
+
+  // Getters
+  bool get isLoading => _isLoading;
+  bool get isArabic => _isArabic;
+  bool get isDarkMode => _isDarkMode;
+  int get activeTabIndex => _activeTabIndex;
+  Locale get locale => Locale(_isArabic ? 'ar' : 'en');
+  TextDirection get textDirection =>
+      _isArabic ? TextDirection.rtl : TextDirection.ltr;
+  AppStrings get strings => AppStrings(isArabic: _isArabic);
+  LayeringEngine get engine => _engine;
+
+  List<Perfume> get perfumes => _perfumes;
+  List<LayeringRecipe> get recipes => _recipes;
+  List<WearLog> get wearLogs => _wearLogs;
+
+  String get searchQuery => _searchQuery;
+  OlfactoryFamily? get selectedFamily => _selectedFamily;
+  bool get favoritesOnly => _favoritesOnly;
+
+  int get tempC => _tempC;
+  int get humidityPct => _humidityPct;
+  ScentOccasion get occasion => _occasion;
+
+  int? get labFirstPerfumeId => _labFirstPerfumeId;
+  int? get labSecondPerfumeId => _labSecondPerfumeId;
+
+  Perfume? perfumeById(int? id) {
+    if (id == null) return null;
+    for (final p in _perfumes) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  Perfume? get labFirstPerfume => perfumeById(_labFirstPerfumeId);
+  Perfume? get labSecondPerfume => perfumeById(_labSecondPerfumeId);
+
+  LayeringResult? get currentLayeringResult {
+    final first = labFirstPerfume;
+    final second = labSecondPerfume;
+    if (first == null || second == null) return null;
+    return _engine.evaluatePair(
+      first,
+      second,
+      tempC: _tempC,
+      humidityPct: _humidityPct,
+    );
+  }
+
+  int get totalBottles => _perfumes.length;
+
+  double get totalRemainingMl =>
+      _perfumes.fold<double>(0.0, (sum, p) => sum + p.remainingMl);
+
+  int get lowStockCount => _perfumes.where((p) => p.isLowStock).length;
+
+  List<Perfume> get filteredPerfumes {
+    final q = _searchQuery.trim().toLowerCase();
+    return _perfumes.where((p) {
+      if (_favoritesOnly && !p.isFavorite) return false;
+      if (_selectedFamily != null && p.family != _selectedFamily) return false;
+      if (q.isEmpty) return true;
+      final haystack = [
+        p.nameEn,
+        p.nameAr,
+        p.brandEn,
+        p.brandAr,
+        p.concentration.code,
+        p.family.labelEn,
+        p.family.labelAr,
+        ...p.allNotes,
+        ...p.allNotes.map((n) => NoteTranslations.localize(n, true)),
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList(growable: false);
+  }
+
+  List<DailySingleRecommendation> get dailySingleRecommendations =>
+      _engine.recommendDailySingles(
+        _perfumes,
+        tempC: _tempC,
+        humidityPct: _humidityPct,
+        occasion: _occasion,
+        limit: 3,
+      );
+
+  List<DailyLayeringRecommendation> get dailyLayeringRecommendations =>
+      _engine.recommendDailyLayerings(
+        _perfumes,
+        _recipes,
+        tempC: _tempC,
+        humidityPct: _humidityPct,
+        occasion: _occasion,
+        limit: 2,
+      );
+
+  /// Initializes offline SQLite data and persisted user preferences.
+  Future<void> initialize() async {
+    _isLoading = true;
+    notifyListeners();
+
+    final localeCode = await _repository.getLocaleCode();
+    _isArabic = localeCode != 'en';
+    _isDarkMode = await _repository.getIsDarkMode();
+
+    await _reloadData();
+
+    // Pre-select a compelling default pair in the Layer Lab if available.
+    if (_perfumes.length >= 2) {
+      final best = _engine.findBestAutoMatch(
+        _perfumes,
+        tempC: _tempC,
+        humidityPct: _humidityPct,
+      );
+      if (best != null) {
+        _labFirstPerfumeId = best.basePerfume.id;
+        _labSecondPerfumeId = best.topPerfume.id;
+      }
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _reloadData() async {
+    _perfumes = await _repository.getAllPerfumes();
+    _recipes = await _repository.getAllRecipes();
+    _wearLogs = await _repository.getAllWearLogs();
+
+    // Ensure selected Lab IDs still exist.
+    if (perfumeById(_labFirstPerfumeId) == null) {
+      _labFirstPerfumeId = null;
+    }
+    if (perfumeById(_labSecondPerfumeId) == null) {
+      _labSecondPerfumeId = null;
+    }
+  }
+
+  void setActiveTab(int index) {
+    if (index == _activeTabIndex) return;
+    _activeTabIndex = index;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setSelectedFamily(OlfactoryFamily? family) {
+    _selectedFamily = family;
+    _favoritesOnly = false;
+    notifyListeners();
+  }
+
+  void setFavoritesOnly(bool enabled) {
+    _favoritesOnly = enabled;
+    if (enabled) _selectedFamily = null;
+    notifyListeners();
+  }
+
+  void updateClimate({int? tempC, int? humidityPct, ScentOccasion? occasion}) {
+    if (tempC != null) _tempC = tempC.clamp(5, 48);
+    if (humidityPct != null) _humidityPct = humidityPct.clamp(10, 95);
+    if (occasion != null) _occasion = occasion;
+    notifyListeners();
+  }
+
+  void applyClimatePreset(ClimatePreset preset) {
+    _tempC = preset.tempC;
+    _humidityPct = preset.humidityPct;
+    _occasion = preset.defaultOccasion;
+    notifyListeners();
+  }
+
+  void selectLabFirstPerfume(int? id) {
+    _labFirstPerfumeId = id;
+    notifyListeners();
+  }
+
+  void selectLabSecondPerfume(int? id) {
+    _labSecondPerfumeId = id;
+    notifyListeners();
+  }
+
+  void swapLabPerfumes() {
+    final tmp = _labFirstPerfumeId;
+    _labFirstPerfumeId = _labSecondPerfumeId;
+    _labSecondPerfumeId = tmp;
+    notifyListeners();
+  }
+
+  void openPairInLab(int baseId, int topId) {
+    _labFirstPerfumeId = baseId;
+    _labSecondPerfumeId = topId;
+    _activeTabIndex = 1;
+    notifyListeners();
+  }
+
+  /// Runs deterministic Auto-Match across the entire wardrobe for current climate.
+  LayeringResult? runSmartAutoMatch() {
+    final best = _engine.findBestAutoMatch(
+      _perfumes,
+      tempC: _tempC,
+      humidityPct: _humidityPct,
+    );
+    if (best != null) {
+      _labFirstPerfumeId = best.basePerfume.id;
+      _labSecondPerfumeId = best.topPerfume.id;
+      notifyListeners();
+    }
+    return best;
+  }
+
+  Future<Perfume> addPerfume(Perfume perfume) async {
+    final inserted = await _repository.insertPerfume(perfume);
+    await _reloadData();
+    notifyListeners();
+    return inserted;
+  }
+
+  Future<void> deletePerfume(int id) async {
+    await _repository.deletePerfume(id);
+    await _reloadData();
+    notifyListeners();
+  }
+
+  Future<void> toggleFavorite(int id) async {
+    await _repository.toggleFavorite(id);
+    await _reloadData();
+    notifyListeners();
+  }
+
+  Future<Perfume> logWear({
+    required int perfumeId,
+    int? recipeId,
+    required int spraysUsed,
+    int? tempCelsius,
+    ScentOccasion? occasion,
+  }) async {
+    final updated = await _repository.logWear(
+      perfumeId: perfumeId,
+      recipeId: recipeId,
+      spraysUsed: spraysUsed,
+      tempCelsius: tempCelsius ?? _tempC,
+      occasion: (occasion ?? _occasion).code,
+    );
+    await _reloadData();
+    notifyListeners();
+    return updated;
+  }
+
+  Future<List<WearLog>> getWearLogsForPerfume(int perfumeId) {
+    return _repository.getWearLogsForPerfume(perfumeId);
+  }
+
+  Future<LayeringRecipe?> saveCurrentRecipe({
+    required double userRating,
+    required int longevityHours,
+  }) async {
+    final result = currentLayeringResult;
+    if (result == null ||
+        result.basePerfume.id == null ||
+        result.topPerfume.id == null) {
+      return null;
+    }
+
+    final recipe = LayeringRecipe(
+      basePerfumeId: result.basePerfume.id!,
+      topPerfumeId: result.topPerfume.id!,
+      compatibilityScore: result.score,
+      baseSprays: result.recommendedBaseSprays,
+      topSprays: result.recommendedTopSprays,
+      rationaleEn: result.rationaleEn,
+      rationaleAr: result.rationaleAr,
+      weatherTag: result.weatherTag,
+      userRating: userRating,
+      longevityHours: longevityHours,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    final saved = await _repository.insertRecipe(recipe);
+    await _reloadData();
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> deleteRecipe(int id) async {
+    await _repository.deleteRecipe(id);
+    await _reloadData();
+    notifyListeners();
+  }
+
+  Future<void> setLanguage({required bool arabic}) async {
+    if (_isArabic == arabic) return;
+    _isArabic = arabic;
+    await _repository.setLocaleCode(arabic ? 'ar' : 'en');
+    notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool isDark) async {
+    if (_isDarkMode == isDark) return;
+    _isDarkMode = isDark;
+    await _repository.setIsDarkMode(isDark);
+    notifyListeners();
+  }
+
+  Future<String> exportWardrobeJson() => _repository.exportWardrobeJson();
+
+  Future<void> resetToSeedData() async {
+    await _repository.resetToSeedData();
+    await _reloadData();
+    if (_perfumes.length >= 2) {
+      final best = _engine.findBestAutoMatch(
+        _perfumes,
+        tempC: _tempC,
+        humidityPct: _humidityPct,
+      );
+      _labFirstPerfumeId = best?.basePerfume.id;
+      _labSecondPerfumeId = best?.topPerfume.id;
+    }
+    notifyListeners();
+  }
+}
+
+/// InheritedNotifier scope exposing [SillageController] cleanly down the widget tree.
+class SillageScope extends InheritedNotifier<SillageController> {
+  const SillageScope({
+    super.key,
+    required SillageController controller,
+    required super.child,
+  }) : super(notifier: controller);
+
+  static SillageController of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<SillageScope>();
+    assert(scope != null, 'SillageScope not found in widget tree');
+    return scope!.notifier!;
+  }
+}
