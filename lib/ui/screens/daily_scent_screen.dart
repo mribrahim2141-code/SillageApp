@@ -7,11 +7,12 @@ import '../theme/sillage_theme.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import 'gulf_ritual_screen.dart';
+import 'mood_fit_screen.dart';
 import 'perfume_detail_screen.dart';
 import 'wear_calendar_screen.dart';
 
 /// Screen 3: Daily Scent & Weather Advisor (توصية اليوم)
-/// Gulf Ritual Lab + Wear Calendar entries + Live Open-Meteo weather sync ->
+/// Gulf Ritual Lab + Wear Calendar + Mood & Fit Check + Live Open-Meteo weather sync ->
 /// Ranks Top 3 Single Perfumes + Top 2 Layering Combos.
 class DailyScentScreen extends StatefulWidget {
   const DailyScentScreen({super.key});
@@ -202,6 +203,69 @@ class _DailyScentScreenState extends State<DailyScentScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 12),
+
+        // Mood & Fit Check Banner (Phase 3)
+        LiquidGlassCard(
+          ambientColor: const Color(0xFF3C5388),
+          padding: const EdgeInsets.all(14),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const MoodFitScreen(),
+              ),
+            );
+          },
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.primaryAccent.withValues(alpha: 0.18),
+                  border: Border.all(
+                    color: palette.primaryAccent.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Icon(
+                  Icons.checkroom_rounded,
+                  size: 20,
+                  color: palette.accentText,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.isArabic
+                          ? 'مستشار الإطلالة والمزاج'
+                          : 'Mood & Fit Check',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: palette.accentText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.isArabic
+                          ? 'اختر لبسك ومزاجك لترشيح العطر وطريقة الرش الأنسب'
+                          : 'Match your outfit & aura to the ideal scent and spray map',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: palette.accentText,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
 
