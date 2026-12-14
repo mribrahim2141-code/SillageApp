@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/maceration_wishlist_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../state/sillage_controller.dart';
@@ -7,9 +8,11 @@ import '../theme/sillage_theme.dart';
 import '../widgets/add_perfume_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
+import '../widgets/wishlist_sheet.dart';
 import 'perfume_detail_screen.dart';
 
-/// Screen 1: Wardrobe (خزانتي) — 2-column Liquid Glass grid, One-Tap Quick Wear, family filters & add modal.
+/// Screen 1: Wardrobe (خزانتي) — 2-column Liquid Glass grid, One-Tap Quick Wear,
+/// Wishlist trigger, family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
 
@@ -21,11 +24,33 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   final _searchController = TextEditingController();
   bool _isLoggingQuickWear = false;
   int _quickCandidateOffset = 0;
+  int _wishlistCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshWishlistCount();
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _refreshWishlistCount() async {
+    final items = await MacerationWishlistService.getWishlist();
+    if (mounted) {
+      setState(() => _wishlistCount = items.length);
+    }
+  }
+
+  Future<void> _openWishlist(
+    BuildContext context,
+    SillageController controller,
+  ) async {
+    await WishlistSheet.show(context, controller: controller);
+    await _refreshWishlistCount();
   }
 
   @override
@@ -36,7 +61,6 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     final perfumes = controller.filteredPerfumes;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
-    // Build rotating list of top daily picks for One-Tap Quick Wear Check-in
     final candidates = controller.dailySingleRecommendations.isNotEmpty
         ? controller.dailySingleRecommendations
             .map((r) => r.perfume)
@@ -48,7 +72,6 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
         ? candidates[_quickCandidateOffset % candidates.length]
         : null;
 
-    // Scale grid card height gracefully for large accessibility text scales.
     final cardExtent = (256.0 * textScale.clamp(1.0, 1.85));
 
     return Stack(
@@ -85,6 +108,35 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                                     ?.copyWith(color: palette.secondaryText),
                               ),
                             ],
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _openWishlist(context, controller),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: palette.accentText,
+                            side: BorderSide(
+                              color:
+                                  palette.primaryAccent.withValues(alpha: 0.6),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.bookmark_border_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _wishlistCount > 0
+                                ? (strings.isArabic
+                                    ? 'الأمنيات ($_wishlistCount)'
+                                    : 'Wishlist ($_wishlistCount)')
+                                : (strings.isArabic ? 'الأمنيات' : 'Wishlist'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -267,7 +319,6 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
           ],
         ),
 
-        // Floating Action Button (+) placed cleanly above the floating glass nav bar
         PositionedDirectional(
           end: 20,
           bottom: 94,
@@ -478,7 +529,6 @@ class _PerfumeGridCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top row: Concentration badge + Accessible 48x48 favorite button
           Row(
             children: [
               Container(
@@ -522,7 +572,6 @@ class _PerfumeGridCard extends StatelessWidget {
             ],
           ),
 
-          // Stylized Bottle Silhouette
           Expanded(
             child: Center(
               child: PerfumeBottleWidget(
@@ -537,7 +586,6 @@ class _PerfumeGridCard extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // Brand & Fragrance Name
           Text(
             brand,
             maxLines: 1,
@@ -557,7 +605,6 @@ class _PerfumeGridCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 
-          // Remaining volume + Low-Stock indicator (Icon + Text, never color-only)
           Row(
             children: [
               if (perfume.isLowStock) ...[
