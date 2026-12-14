@@ -111,11 +111,16 @@ class WearCalendarService {
       if (!await file.exists()) return [];
       final raw = await file.readAsString();
       if (raw.trim().isEmpty) return [];
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final entries = decoded
-          .whereType>()
-          .map(WearLogEntry.fromJson)
-          .toList();
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final List<WearLogEntry> entries = [];
+      for (final item in decoded) {
+        if (item is Map) {
+          entries.add(
+            WearLogEntry.fromJson(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
       entries.sort((a, b) => b.dateKey.compareTo(a.dateKey));
       return entries;
     } catch (_) {
