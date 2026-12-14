@@ -4,13 +4,14 @@ import '../../domain/entities/perfume.dart';
 import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
+import '../widgets/blend_share_sheet.dart';
 import '../widgets/compatibility_gauge.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
 
 /// Screen 2: Layer Lab (مختبر الدمج) — Dual glass selector slots, Smart Auto-Match,
-/// live animated compatibility gauge, golden bridge notes, spraying protocol & saved recipes.
+/// live animated compatibility gauge, golden bridge notes, spraying protocol, share cards & saved recipes.
 class LayerLabScreen extends StatefulWidget {
   const LayerLabScreen({super.key});
 
@@ -375,6 +376,67 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                   icon: const Icon(Icons.bookmark_add_outlined),
                   label: Text(strings.saveRecipeButton),
                 ),
+
+                const SizedBox(height: 10),
+
+                // Share Blend Card Button
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final isAr = strings.isArabic;
+                    final baseSprayText = _formatSprayBadge(
+                      result.recommendedBaseSprays,
+                      result.basePerfume.concentration.isOil,
+                      isAr,
+                    );
+                    final topSprayText = _formatSprayBadge(
+                      result.recommendedTopSprays,
+                      result.topPerfume.concentration.isOil,
+                      isAr,
+                    );
+                    final bridgeText = result.bridgeNotes.isNotEmpty
+                        ? result.bridgeNotes
+                            .map((n) => NoteTranslations.localize(n, isAr))
+                            .join(' • ')
+                        : (isAr ? 'تناغم عطري متوازن' : 'Harmonious accord');
+
+                    BlendShareSheet.show(
+                      context,
+                      isArabic: isAr,
+                      badgeText: isAr ? 'توليفة سيّاج' : 'SILLAGE Blend',
+                      blendTitle:
+                          '${result.basePerfume.localizedName(isAr)} + ${result.topPerfume.localizedName(isAr)}',
+                      subtitle:
+                          '${result.basePerfume.localizedBrand(isAr)} × ${result.topPerfume.localizedBrand(isAr)} • ${result.estimatedLongevityHours}${strings.hoursShort}',
+                      compatibilityScore: result.score,
+                      protocolSummary: result.localizedProtocol(isAr),
+                      accentTint: Color(result.basePerfume.liquidColorHex),
+                      layers: isAr
+                          ? [
+                              '${strings.anchorFirst}: ${result.basePerfume.localizedName(true)} ($baseSprayText)',
+                              '${strings.liftSecond}: ${result.topPerfume.localizedName(true)} ($topSprayText)',
+                              '${strings.bridgeNotesTitle}: $bridgeText',
+                            ]
+                          : [
+                              '${strings.anchorFirst}: ${result.basePerfume.localizedName(false)} ($baseSprayText)',
+                              '${strings.liftSecond}: ${result.topPerfume.localizedName(false)} ($topSprayText)',
+                              '${strings.bridgeNotesTitle}: $bridgeText',
+                            ],
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.accentText,
+                    side: BorderSide(
+                      color: palette.primaryAccent.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 18),
+                  label: Text(
+                    strings.isArabic
+                        ? 'مشاركة بطاقة الخلطة'
+                        : 'Share Blend Card',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
               ],
             ),
           ),
@@ -482,6 +544,49 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: strings.isArabic
+                          ? 'مشاركة بطاقة الخلطة'
+                          : 'Share Blend Card',
+                      onPressed: () {
+                        final isAr = strings.isArabic;
+                        final baseSprayText = _formatSprayBadge(
+                          recipe.baseSprays,
+                          base.concentration.isOil,
+                          isAr,
+                        );
+                        final topSprayText = _formatSprayBadge(
+                          recipe.topSprays,
+                          top.concentration.isOil,
+                          isAr,
+                        );
+                        BlendShareSheet.show(
+                          context,
+                          isArabic: isAr,
+                          badgeText: isAr ? 'وصفة محفوظة' : 'Saved Recipe',
+                          blendTitle: title,
+                          subtitle:
+                              '★ ${recipe.userRating.toStringAsFixed(1)} • ${recipe.longevityHours}${strings.hoursShort} • ${recipe.weatherTag}',
+                          compatibilityScore: recipe.compatibilityScore,
+                          protocolSummary:
+                              isAr ? recipe.rationaleAr : recipe.rationaleEn,
+                          accentTint: Color(base.liquidColorHex),
+                          layers: isAr
+                              ? [
+                                  '${strings.anchorFirst}: ${base.localizedName(true)} ($baseSprayText)',
+                                  '${strings.liftSecond}: ${top.localizedName(true)} ($topSprayText)',
+                                ]
+                              : [
+                                  '${strings.anchorFirst}: ${base.localizedName(false)} ($baseSprayText)',
+                                  '${strings.liftSecond}: ${top.localizedName(false)} ($topSprayText)',
+                                ],
+                        );
+                      },
+                      icon: Icon(
+                        Icons.share_rounded,
+                        color: palette.accentText,
                       ),
                     ),
                     IconButton(
