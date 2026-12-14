@@ -8,12 +8,14 @@ import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 import '../widgets/decant_restock_sheet.dart';
+import '../widgets/edit_perfume_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import 'wear_calendar_screen.dart';
 
 /// Full fragrance inspection screen featuring:
+/// - Edit & volume calibration modal sheet
 /// - Animated interactive Olfactory Pyramid (Top / Heart / Base)
 /// - Smart Bottle Tracker with 1..10 sprays wear logging (0.1 ml per spray)
 /// - Automatic sync with Daily Wear Calendar
@@ -86,6 +88,16 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
               ?.copyWith(color: palette.secondaryText),
         ),
         actions: [
+          IconButton(
+            tooltip: strings.isArabic
+                ? 'تعديل بيانات العطر'
+                : 'Edit Fragrance',
+            onPressed: () => _openEditSheet(context, controller, perfume),
+            icon: Icon(
+              Icons.edit_outlined,
+              color: palette.primaryText,
+            ),
+          ),
           IconButton(
             tooltip: strings.isArabic
                 ? 'تقويم الاستخدام اليومي'
@@ -235,7 +247,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                   ),
                 ),
 
-                // Live region feedback after logging wear
+                // Live region feedback after logging wear or updating bottle
                 if (_liveAnnouncement != null) ...[
                   const SizedBox(height: 12),
                   Semantics(
@@ -575,6 +587,29 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _openEditSheet(
+    BuildContext context,
+    SillageController controller,
+    Perfume perfume,
+  ) async {
+    final strings = controller.strings;
+    final updated = await showModalBottomSheet<Perfume>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => EditPerfumeSheet(
+        perfume: perfume,
+        onSave: (edited) => controller.updatePerfume(edited),
+      ),
+    );
+    if (updated != null && mounted) {
+      setState(() {
+        _liveAnnouncement = strings.isArabic
+            ? 'تم حفظ تعديلات العطر ومعايرة الكمية (${updated.remainingMl.toStringAsFixed(1)} ${strings.mlUnit}).'
+            : 'Fragrance details & volume updated (${updated.remainingMl.toStringAsFixed(1)} ${strings.mlUnit}).';
+      });
+    }
   }
 
   Future<void> _openLogWearModal(
