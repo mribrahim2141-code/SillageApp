@@ -46,6 +46,7 @@ class _BakhoorOption {
 
 class _SprayOption {
   final String id;
+  final int? perfumeId;
   final String nameAr;
   final String nameEn;
   final String brandAr;
@@ -55,6 +56,7 @@ class _SprayOption {
 
   const _SprayOption({
     required this.id,
+    this.perfumeId,
     required this.nameAr,
     required this.nameEn,
     required this.brandAr,
@@ -218,6 +220,8 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
   String _tolaSize = 'quarter'; // full (12ml), half (6ml), quarter (3ml)
   int _swipesCount = 2; // 1 = light, 2 = balanced, 3 = royal
   String? _selectedSprayId;
+  bool _isLoggingRitual = false;
+  String? _ritualLoggedBanner;
 
   List<_SprayOption> _buildSprayOptions(SillageController controller) {
     final Map<String, _SprayOption> merged = {};
@@ -226,6 +230,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       final key = 'wardrobe_${p.id ?? p.nameEn}';
       merged[key] = _SprayOption(
         id: key,
+        perfumeId: p.id,
         nameAr: p.localizedName(true),
         nameEn: p.localizedName(false),
         brandAr: p.localizedBrand(true),
@@ -359,6 +364,32 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
+          if (_ritualLoggedBanner != null) ...[
+            LiquidGlassCard(
+              isHighlighted: true,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: palette.accentText,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _ritualLoggedBanner!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: palette.primaryText,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Protocol Summary Card
           LiquidGlassCard(
             ambientColor: Color(activeOil.colorHex),
@@ -443,6 +474,39 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                       ),
                 ),
                 const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: _isLoggingRitual
+                      ? null
+                      : () async {
+                          setState(() => _isLoggingRitual = true);
+                          await controller.quickLogGulfRitualWear(
+                            sprayPerfumeId: activeSpray.perfumeId,
+                            sprays: protocol.recommendedSprays,
+                            oilNameAr: activeOil.nameAr,
+                            oilNameEn: activeOil.nameEn,
+                            bakhoorNameAr: activeBakhoor.nameAr,
+                            bakhoorNameEn: activeBakhoor.nameEn,
+                            sprayNameAr: activeSpray.nameAr,
+                            sprayNameEn: activeSpray.nameEn,
+                            sprayBrandAr: activeSpray.brandAr,
+                            sprayBrandEn: activeSpray.brandEn,
+                            colorHex: activeOil.colorHex,
+                          );
+                          if (mounted) {
+                            setState(() {
+                              _isLoggingRitual = false;
+                              _ritualLoggedBanner = isAr
+                                  ? 'تم تسجيل التطيّب الخليجي في تقويم اليوم بنجاح.'
+                                  : 'Gulf perfuming ritual logged to today\'s calendar.';
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(
+                    isAr ? 'سجّل هذا التطيّب اليوم' : 'Log This Ritual Today',
+                  ),
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () {
                     BlendShareSheet.show(
