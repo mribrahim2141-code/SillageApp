@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+typedef JsonMap = Map<String, Object?>;
+
 /// Tracks resting/maturation (Maceration) countdown for newly opened fragrances.
 class MacerationPlan {
   const MacerationPlan({
@@ -34,13 +36,13 @@ class MacerationPlan {
       DateTime.fromMillisecondsSinceEpoch(startMillis)
           .add(Duration(days: durationDays));
 
-  Map<String, dynamic> toJson() => {
+  JsonMap toJson() => {
         'perfumeId': perfumeId,
         'startMillis': startMillis,
         'durationDays': durationDays,
       };
 
-  factory MacerationPlan.fromJson(Map<String, dynamic> json) {
+  factory MacerationPlan.fromJson(JsonMap json) {
     return MacerationPlan(
       perfumeId: (json['perfumeId'] as num).toInt(),
       startMillis: (json['startMillis'] as num).toInt(),
@@ -83,7 +85,7 @@ class WishlistItem {
   String localizedBrand(bool isArabic) =>
       isArabic && brandAr.trim().isNotEmpty ? brandAr : brandEn;
 
-  Map<String, dynamic> toJson() => {
+  JsonMap toJson() => {
         'id': id,
         'nameEn': nameEn,
         'nameAr': nameAr,
@@ -97,7 +99,7 @@ class WishlistItem {
         'createdAt': createdAt,
       };
 
-  factory WishlistItem.fromJson(Map<String, dynamic> json) {
+  factory WishlistItem.fromJson(JsonMap json) {
     return WishlistItem(
       id: json['id'] as String,
       nameEn: (json['nameEn'] as String?) ?? '',
@@ -121,24 +123,24 @@ class MacerationWishlistService {
     return File('${dir.path}/sillage_maceration_wishlist.json');
   }
 
-  static Future> _readRoot() async {
+  static Future<JsonMap> _readRoot() async {
     try {
       final file = await _storageFile();
       if (!await file.exists()) {
-        return {'macerations': <String, dynamic>{}, 'wishlist': <dynamic>[]};
+        return {'macerations': <String, Object?>{}, 'wishlist': <Object?>[]};
       }
       final raw = await file.readAsString();
       final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return decoded;
+      if (decoded is Map) {
+        return Map<String, Object?>.from(decoded);
       }
     } catch (_) {
       // Fallback to empty structure if file is corrupted
     }
-    return {'macerations': <String, dynamic>{}, 'wishlist': <dynamic>[]};
+    return {'macerations': <String, Object?>{}, 'wishlist': <Object?>[]};
   }
 
-  static Future<void> _writeRoot(Map<String, dynamic> root) async {
+  static Future<void> _writeRoot(JsonMap root) async {
     final file = await _storageFile();
     await file.writeAsString(jsonEncode(root));
   }
@@ -146,10 +148,10 @@ class MacerationWishlistService {
   static Future<MacerationPlan?> getMacerationForPerfume(int perfumeId) async {
     final root = await _readRoot();
     final map = root['macerations'];
-    if (map is Map<String, dynamic>) {
+    if (map is Map) {
       final entry = map['$perfumeId'];
-      if (entry is Map<String, dynamic>) {
-        return MacerationPlan.fromJson(entry);
+      if (entry is Map) {
+        return MacerationPlan.fromJson(Map<String, Object?>.from(entry));
       }
     }
     return null;
@@ -157,8 +159,10 @@ class MacerationWishlistService {
 
   static Future<void> setMacerationPlan(MacerationPlan plan) async {
     final root = await _readRoot();
-    final map = (root['macerations'] as Map<String, dynamic>?) ??
-        <String, dynamic>{};
+    final rawMap = root['macerations'];
+    final JsonMap map = rawMap is Map
+        ? Map<String, Object?>.from(rawMap)
+        : <String, Object?>{};
     map['${plan.perfumeId}'] = plan.toJson();
     root['macerations'] = map;
     await _writeRoot(root);
@@ -166,8 +170,9 @@ class MacerationWishlistService {
 
   static Future<void> removeMacerationPlan(int perfumeId) async {
     final root = await _readRoot();
-    final map = root['macerations'];
-    if (map is Map<String, dynamic>) {
+    final rawMap = root['macerations'];
+    if (rawMap is Map) {
+      final map = Map<String, Object?>.from(rawMap);
       map.remove('$perfumeId');
       root['macerations'] = map;
       await _writeRoot(root);
@@ -178,10 +183,13 @@ class MacerationWishlistService {
     final root = await _readRoot();
     final list = root['wishlist'];
     if (list is List) {
-      return list
-          .whereType>()
-          .map(WishlistItem.fromJson)
-          .toList(growable: false);
+      final result = <WishlistItem>[];
+      for (final item in list) {
+        if (item is Map) {
+          result.add(WishlistItem.fromJson(Map<String, Object?>.from(item)));
+        }
+      }
+      return result;
     }
     return const [];
   }
