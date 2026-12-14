@@ -35,37 +35,29 @@ jobs:
             fi
           fi
 
-          cat << 'EOF' > android/app/proguard-rules.pro
-          -dontwarn com.google.mlkit.vision.text.chinese.**
-          -dontwarn com.google.mlkit.vision.text.devanagari.**
-          -dontwarn com.google.mlkit.vision.text.japanese.**
-          -dontwarn com.google.mlkit.vision.text.korean.**
-          EOF
-
           if [ -f "android/app/build.gradle.kts" ]; then
-            if ! grep -q "proguard-rules.pro" android/app/build.gradle.kts; then
+            if ! grep -q "isMinifyEnabled" android/app/build.gradle.kts; then
               cat << 'EOF' >> android/app/build.gradle.kts
 
           android {
               buildTypes {
                   getByName("release") {
-                      proguardFiles(
-                          getDefaultProguardFile("proguard-android-optimize.txt"),
-                          "proguard-rules.pro"
-                      )
+                      isMinifyEnabled = false
+                      isShrinkResources = false
                   }
               }
           }
           EOF
             fi
           elif [ -f "android/app/build.gradle" ]; then
-            if ! grep -q "proguard-rules.pro" android/app/build.gradle; then
+            if ! grep -q "minifyEnabled" android/app/build.gradle; then
               cat << 'EOF' >> android/app/build.gradle
 
           android {
               buildTypes {
                   release {
-                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                      minifyEnabled false
+                      shrinkResources false
                   }
               }
           }
