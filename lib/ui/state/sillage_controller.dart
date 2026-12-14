@@ -275,6 +275,12 @@ class SillageController extends ChangeNotifier {
     return inserted;
   }
 
+  Future<void> updatePerfume(Perfume perfume) async {
+    await _repository.updatePerfume(perfume);
+    await _reloadData();
+    notifyListeners();
+  }
+
   Future<void> deletePerfume(int id) async {
     await _repository.deletePerfume(id);
     await _reloadData();
