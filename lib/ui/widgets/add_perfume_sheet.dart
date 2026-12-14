@@ -4,6 +4,7 @@ import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../../l10n/note_translations.dart';
 import '../screens/barcode_scanner_screen.dart';
+import '../screens/ocr_scanner_screen.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 
@@ -89,6 +90,38 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     });
   }
 
+  Future<void> _openOcrScanner(bool isArabic) async {
+    final result = await Navigator.of(context).push<OcrPerfumeResult>(
+      MaterialPageRoute(
+        builder: (_) => OcrScannerScreen(isArabic: isArabic),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _nameEnController.text = result.nameEn;
+      _nameArController.text = result.nameAr;
+      if (result.brandEn.isNotEmpty) {
+        _brandEnController.text = result.brandEn;
+        _brandArController.text = result.brandAr;
+      }
+      if (result.concentrationHint != null) {
+        final hint = result.concentrationHint!.toLowerCase();
+        for (final c in PerfumeConcentration.values) {
+          if (c.name.toLowerCase().contains(hint) ||
+              c.code.toLowerCase().contains(hint)) {
+            _concentration = c;
+            break;
+          }
+        }
+      }
+      _scanMatched = true;
+      _scanFeedback = isArabic
+          ? 'تمت قراءة بيانات الزجاجة بالكاميرا (OCR) بنجاح'
+          : 'Bottle label read via OCR successfully';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = SillageScope.of(context);
@@ -142,22 +175,67 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _openBarcodeScanner(strings.isArabic),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFFD4AF37), width: 1.2),
-                      foregroundColor: const Color(0xFFD4AF37),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              _openBarcodeScanner(strings.isArabic),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 8,
+                            ),
+                            side: const BorderSide(
+                              color: Color(0xFFD4AF37),
+                              width: 1.2,
+                            ),
+                            foregroundColor: const Color(0xFFD4AF37),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.qr_code_scanner_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            strings.isArabic ? 'مسح الباركود' : 'Barcode',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.qr_code_scanner_rounded),
-                    label: Text(
-                      strings.isArabic
-                          ? 'مسح باركود العطر بالكاميرا'
-                          : 'Scan Perfume Barcode',
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openOcrScanner(strings.isArabic),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 8,
+                            ),
+                            side: const BorderSide(
+                              color: Color(0xFFD4AF37),
+                              width: 1.2,
+                            ),
+                            foregroundColor: const Color(0xFFD4AF37),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.document_scanner_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            strings.isArabic ? 'قراءة الزجاجة OCR' : 'Bottle OCR',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (_scanFeedback != null) ...[
                     const SizedBox(height: 10),
