@@ -9,7 +9,7 @@ import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import 'perfume_detail_screen.dart';
 
-/// Screen 1: Wardrobe (خزانتي) — 2-column Liquid Glass grid, family filters & add modal.
+/// Screen 1: Wardrobe (خزانتي) — 2-column Liquid Glass grid, One-Tap Quick Wear, family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
 
@@ -19,6 +19,8 @@ class WardrobeScreen extends StatefulWidget {
 
 class _WardrobeScreenState extends State<WardrobeScreen> {
   final _searchController = TextEditingController();
+  bool _isLoggingQuickWear = false;
+  int _quickCandidateOffset = 0;
 
   @override
   void dispose() {
@@ -33,6 +35,18 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     final palette = SillageTheme.paletteOf(context);
     final perfumes = controller.filteredPerfumes;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+
+    // Build rotating list of top daily picks for One-Tap Quick Wear Check-in
+    final candidates = controller.dailySingleRecommendations.isNotEmpty
+        ? controller.dailySingleRecommendations
+            .map((r) => r.perfume)
+            .toList(growable: false)
+        : (controller.quickWearCandidate != null
+            ? <Perfume>[controller.quickWearCandidate!]
+            : const <Perfume>[]);
+    final Perfume? quickCandidate = candidates.isNotEmpty
+        ? candidates[_quickCandidateOffset % candidates.length]
+        : null;
 
     // Scale grid card height gracefully for large accessibility text scales.
     final cardExtent = (256.0 * textScale.clamp(1.0, 1.85));
@@ -113,6 +127,28 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         ],
                       ),
                     ),
+
+                    if (quickCandidate != null) ...[
+                      const SizedBox(height: 12),
+                      _OneTapQuickWearCard(
+                        perfume: quickCandidate,
+                        isArabic: strings.isArabic,
+                        canCycle: candidates.length > 1,
+                        isLogging: _isLoggingQuickWear,
+                        onCycleNext: () {
+                          setState(() {
+                            _quickCandidateOffset =
+                                (_quickCandidateOffset + 1) % candidates.length;
+                          });
+                        },
+                        onLogWear: () => _handleQuickWear(
+                          context,
+                          controller,
+                          quickCandidate,
+                        ),
+                      ),
+                    ],
+
                     const SizedBox(height: 14),
 
                     // Search Bar
@@ -255,6 +291,40 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     );
   }
 
+  Future<void> _handleQuickWear(
+    BuildContext context,
+    SillageController controller,
+    Perfume perfume,
+  ) async {
+    if (_isLoggingQuickWear) return;
+    setState(() => _isLoggingQuickWear = true);
+
+    final isAr = controller.strings.isArabic;
+    final dosage = perfume.concentration.isOil ? 2 : 3;
+
+    await controller.quickLogSingleWear(
+      perfume,
+      sprays: dosage,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoggingQuickWear = false);
+
+    final dosageText = perfume.concentration.isOil
+        ? (isAr ? '$dosage مسحات' : '$dosage dabs')
+        : (isAr ? '$dosage رشات' : '$dosage sprays');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isAr
+              ? 'تم تسجيل (${perfume.localizedName(true)}) في تقويم اليوم وخصم $dosageText.'
+              : 'Logged (${perfume.localizedName(false)}) to today\'s calendar (-$dosageText).',
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAddPerfumeSheet(
     BuildContext context,
     SillageController controller,
@@ -269,6 +339,113 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
         SnackBar(content: Text(controller.strings.perfumeAddedMessage)),
       );
     }
+  }
+}
+
+class _OneTapQuickWearCard extends StatelessWidget {
+  const _OneTapQuickWearCard({
+    required this.perfume,
+    required this.isArabic,
+    required this.canCycle,
+    required this.isLogging,
+    required this.onCycleNext,
+    required this.onLogWear,
+  });
+
+  final Perfume perfume;
+  final bool isArabic;
+  final bool canCycle;
+  final bool isLogging;
+  final VoidCallback onCycleNext;
+  final VoidCallback onLogWear;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final dosage = perfume.concentration.isOil ? 2 : 3;
+    final dosageLabel = perfume.concentration.isOil
+        ? (isArabic ? '$dosage مسحات' : '$dosage dabs')
+        : (isArabic ? '$dosage رشات' : '$dosage sprays');
+
+    return LiquidGlassCard(
+      isHighlighted: true,
+      ambientColor: Color(perfume.liquidColorHex),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          PerfumeBottleWidget(
+            fillRatio: perfume.remainingRatio,
+            liquidColor: Color(perfume.liquidColorHex),
+            concentration: perfume.concentration,
+            width: 34,
+            height: 50,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic ? 'تطيّب اليوم السريع' : 'One-Tap Daily Wear',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: palette.accentText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  perfume.localizedName(isArabic),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                Text(
+                  '${perfume.localizedBrand(isArabic)} • $dosageLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: palette.secondaryText,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          if (canCycle)
+            IconButton(
+              tooltip: isArabic ? 'ترشيح آخر' : 'Next Pick',
+              onPressed: isLogging ? null : onCycleNext,
+              icon: Icon(
+                Icons.autorenew_rounded,
+                size: 20,
+                color: palette.accentText,
+              ),
+            ),
+          const SizedBox(width: 4),
+          FilledButton.icon(
+            onPressed: isLogging ? null : onLogWear,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: isLogging
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded, size: 18),
+            label: Text(
+              isArabic ? 'تطيّبت اليوم' : 'Wore Today',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
