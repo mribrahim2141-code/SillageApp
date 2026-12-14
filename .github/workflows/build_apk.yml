@@ -29,11 +29,38 @@ jobs:
             if [ -f "android/app/src/main/AndroidManifest.xml" ]; then
               cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
             fi
+            if [ -f "android/app/proguard-rules.pro" ]; then
+              cp android/app/proguard-rules.pro /tmp/proguard-rules.pro.bak
+            fi
             flutter create . --platforms=android
             if [ -f "/tmp/AndroidManifest.xml.bak" ]; then
               cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
             fi
+            if [ -f "/tmp/proguard-rules.pro.bak" ]; then
+              cp /tmp/proguard-rules.pro.bak android/app/proguard-rules.pro
+            fi
           fi
+          python3 -c '
+          import pathlib
+          kts = pathlib.Path("android/app/build.gradle.kts")
+          if kts.exists():
+              txt = kts.read_text()
+              if "proguard-rules.pro" not in txt and "signingConfigs.getByName(\"debug\")" in txt:
+                  txt = txt.replace(
+                      "signingConfig = signingConfigs.getByName(\"debug\")",
+                      "signingConfig = signingConfigs.getByName(\"debug\")\n            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")"
+                  )
+                  kts.write_text(txt)
+          grv = pathlib.Path("android/app/build.gradle")
+          if grv.exists():
+              txt = grv.read_text()
+              if "proguard-rules.pro" not in txt and "signingConfigs.debug" in txt:
+                  txt = txt.replace(
+                      "signingConfig signingConfigs.debug",
+                      "signingConfig signingConfigs.debug\n            proguardFiles getDefaultProguardFile(\x27proguard-android-optimize.txt\x27), \x27proguard-rules.pro\x27"
+                  )
+                  grv.write_text(txt)
+          '
 
       - name: Install dependencies
         run: flutter pub get
