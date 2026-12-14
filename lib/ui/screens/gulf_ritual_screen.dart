@@ -33,6 +33,7 @@ class _BakhoorOption {
   final String noteAr;
   final String noteEn;
   final int smokeWeight; // 0 to 4
+  final bool delicateWood; // true for fine agarwood chips that burn on high heat
 
   const _BakhoorOption({
     required this.id,
@@ -41,6 +42,39 @@ class _BakhoorOption {
     required this.noteAr,
     required this.noteEn,
     required this.smokeWeight,
+    this.delicateWood = false,
+  });
+}
+
+class _EmberHeatOption {
+  final String id;
+  final String nameAr;
+  final String nameEn;
+  final String descAr;
+  final String descEn;
+  final int heatLevel; // 1 (low/ash) to 3 (high/direct)
+
+  const _EmberHeatOption({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.descAr,
+    required this.descEn,
+    required this.heatLevel,
+  });
+}
+
+class _GulfOccasionOption {
+  final String id;
+  final String nameAr;
+  final String nameEn;
+  final int projectionFactor; // -1 (subtle office) to +1 (grand gala)
+
+  const _GulfOccasionOption({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.projectionFactor,
   });
 }
 
@@ -67,7 +101,8 @@ class _SprayOption {
 }
 
 /// Specialized Gulf Perfuming Ritual Lab (مختبر التطيّب الخليجي)
-/// Combines Dehn Al-Oud / Musk (Tola units), Bakhoor fumigation, and French/Niche sprays.
+/// Combines Dehn Al-Oud / Musk (Tola units), Bakhoor + Ember Heat physics,
+/// Gulf Occasion calibration, and French/Niche finishing sprays.
 class GulfRitualScreen extends StatefulWidget {
   const GulfRitualScreen({super.key});
 
@@ -149,6 +184,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       noteAr: 'دخان هادئ وثابت للمناسبات',
       noteEn: 'Smooth persistent ceremonial smoke',
       smokeWeight: 3,
+      delicateWood: true,
     ),
     _BakhoorOption(
       id: 'kalimantan',
@@ -157,6 +193,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       noteAr: 'بخوري سويتي يندمج مع النيش',
       noteEn: 'Sweet woody smoke for niche blends',
       smokeWeight: 3,
+      delicateWood: true,
     ),
     _BakhoorOption(
       id: 'dousari',
@@ -173,6 +210,68 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       noteAr: 'حمضي نقي ومنعش للنهار',
       noteEn: 'Crisp citrus-resinous daytime smoke',
       smokeWeight: 2,
+    ),
+  ];
+
+  static const List<_EmberHeatOption> _emberHeats = [
+    _EmberHeatOption(
+      id: 'ash_veiled',
+      nameAr: 'فحم طبيعي مرمد (هادئ)',
+      nameEn: 'Ash-Veiled Charcoal (Low)',
+      descAr: 'مثالي لكسرات المروكي والكمبودي لتفادي الاحتراق',
+      descEn: 'Ideal for fine Maroki/Cambodian chips without scorching',
+      heatLevel: 1,
+    ),
+    _EmberHeatOption(
+      id: 'medium_ember',
+      nameAr: 'جمر متوسط التوهج',
+      nameEn: 'Medium Glowing Ember',
+      descAr: 'توازن مثالي لتبخير الملابس اليومي والعود الكلمنتان',
+      descEn: 'Balanced heat for daily garment fumigation & Kalimantan',
+      heatLevel: 2,
+    ),
+    _EmberHeatOption(
+      id: 'high_heat',
+      nameAr: 'جمر مباشر عالي الحرارة',
+      nameEn: 'Direct High-Heat Ember',
+      descAr: 'يُطلق الزعفران والعنبر في المعمول الدوسري بقوة',
+      descEn: 'Releases saffron & amber resins in Dousari Maamoul',
+      heatLevel: 3,
+    ),
+    _EmberHeatOption(
+      id: 'electric_smart',
+      nameAr: 'مبخرة ذكية / كهربائية',
+      nameEn: 'Smart Electric Burner',
+      descAr: 'حرارة ثابتة وسريعة للسيارة والمكتب دون دخان فحم',
+      descEn: 'Steady clean heat for car & office without charcoal ash',
+      heatLevel: 2,
+    ),
+  ];
+
+  static const List<_GulfOccasionOption> _gulfOccasions = [
+    _GulfOccasionOption(
+      id: 'private_majlis',
+      nameAr: 'مجلس خاص وضيافة',
+      nameEn: 'Private Majlis',
+      projectionFactor: 0,
+    ),
+    _GulfOccasionOption(
+      id: 'wedding_gala',
+      nameAr: 'مناسبة كبرى / زواج',
+      nameEn: 'Wedding & Grand Gala',
+      projectionFactor: 1,
+    ),
+    _GulfOccasionOption(
+      id: 'morning_work',
+      nameAr: 'دوام صباحي واجتماعات',
+      nameEn: 'Morning Work & Office',
+      projectionFactor: -1,
+    ),
+    _GulfOccasionOption(
+      id: 'friday_prayer',
+      nameAr: 'صلاة الجمعة وزيارة عائلية',
+      nameEn: 'Friday Prayer & Family',
+      projectionFactor: 0,
     ),
   ];
 
@@ -217,6 +316,8 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
 
   String _selectedOilId = 'cambodian';
   String _selectedBakhoorId = 'maroki';
+  String _selectedEmberId = 'ash_veiled';
+  String _selectedOccasionId = 'private_majlis';
   String _tolaSize = 'quarter'; // full (12ml), half (6ml), quarter (3ml)
   int _swipesCount = 2; // 1 = light, 2 = balanced, 3 = royal
   String? _selectedSprayId;
@@ -252,12 +353,17 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
     int recommendedSprays,
     String tipAr,
     String tipEn,
+    bool hasHeatWarning,
   }) _calculateProtocol(
     _OudOilOption oil,
     _BakhoorOption bakhoor,
+    _EmberHeatOption ember,
+    _GulfOccasionOption occasion,
     _SprayOption spray,
   ) {
     int score = 84;
+    bool heatWarning = false;
+
     final fam = spray.familyKey.toLowerCase();
     final isRichWarm = fam.contains('wood') ||
         fam.contains('oud') ||
@@ -271,39 +377,73 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
         fam.contains('aquatic') ||
         fam.contains('green');
 
+    // Oil + Spray accord harmony
     if (oil.id == 'white_musk' || oil.id == 'taif_rose') {
-      score += 8;
-    } else if (isRichWarm) {
       score += 7;
+    } else if (isRichWarm) {
+      score += 6;
     } else if (isFreshCitrus && oil.intensity >= 5) {
       score -= 8;
     }
 
-    if (bakhoor.id == 'hojari' && isFreshCitrus) {
-      score += 6;
-    } else if (bakhoor.smokeWeight >= 3 && isRichWarm) {
-      score += 5;
+    // Bakhoor + Ember heat physics
+    if (bakhoor.id != 'none') {
+      if (bakhoor.delicateWood && ember.heatLevel == 1) {
+        score += 6; // Ash-veiled preserves sweet agarwood oils
+      } else if (bakhoor.delicateWood && ember.heatLevel == 3) {
+        score -= 10; // Direct high heat scorches fine Maroki/Kalimantan
+        heatWarning = true;
+      } else if (bakhoor.id == 'dousari' && ember.heatLevel >= 2) {
+        score += 5;
+      } else if (bakhoor.id == 'hojari' && isFreshCitrus) {
+        score += 6;
+      }
+    }
+
+    // Occasion calibration
+    if (occasion.id == 'morning_work' &&
+        (oil.intensity >= 5 || bakhoor.smokeWeight >= 4)) {
+      score -= 6;
+    } else if (occasion.id == 'wedding_gala' &&
+        (oil.intensity >= 4 && isRichWarm)) {
+      score += 4;
     }
 
     if (_swipesCount == 3 && oil.intensity >= 5 && bakhoor.smokeWeight >= 3) {
-      score -= 5;
+      score -= 4;
     }
 
-    score = score.clamp(68, 99);
+    score = score.clamp(65, 99);
 
     final totalWeight = oil.intensity + bakhoor.smokeWeight + _swipesCount;
     final minHours = (8 + totalWeight).clamp(10, 18);
     final maxHours = minHours + 4;
 
-    final int sprays = totalWeight >= 9
+    int baseSprays = totalWeight >= 9
         ? 2
         : totalWeight >= 6
             ? 3
             : 4;
+    final int sprays = (baseSprays + occasion.projectionFactor).clamp(1, 5);
 
     final String tipAr;
     final String tipEn;
-    if (oil.id == 'indian' && isFreshCitrus) {
+    if (heatWarning) {
+      tipAr =
+          'تنبيه حرارة الجمر: ${bakhoor.nameAr} يحترق بسرعة على الجمر المباشر وتظهر رائحة خشب محروق؛ غطِّ الجمرة بطبقة رقيقة من الرماد أولاً ثم ضع الكسرة.';
+      tipEn =
+          'Ember Heat Alert: ${bakhoor.nameEn} scorches on direct high heat; veil the charcoal with a thin layer of ash before placing the wood chip.';
+    } else if (occasion.id == 'morning_work') {
+      tipAr =
+          'للمكاتب والاجتماعات الصباحية: اكتفِ بمسحة خفيفة على المعصمين ورش العطر على الأكتاف من مسافة 20 سم ليبقى الفوحان راقياً وغير خانق.';
+      tipEn =
+          'For morning office wear: apply a light wrist dab and mist spray on shoulders from 20 cm for a refined, non-intrusive sillage.';
+    } else if (occasion.id == 'wedding_gala') {
+      tipAr =
+          'للمناسبات الكبرى: بخّر الشماغ أو الغترة بعد تعليقها بـ ${bakhoor.nameAr} على ${ember.nameAr}، ثم اختم بـ $sprays رشات مركّزة على الأطراف.';
+      tipEn =
+          'For grand occasions: fumigate garments with ${bakhoor.nameEn} over ${ember.nameEn}, then finish with $sprays sprays on outer edges.';
+    } else if (oil.id == 'indian' && isFreshCitrus) {
       tipAr =
           'العود الهندي حاد بطبعه؛ اكتفِ بمسحة خفيفة خلف الأذن واتركها تبرد 3 دقائق قبل رش العطر الحمضي.';
       tipEn =
@@ -315,9 +455,9 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
           'Clean daily ritual; apply oil to wrists then mist spray over shoulders for a balanced sillage halo.';
     } else {
       tipAr =
-          'بخّر الثوب أو الغترة وهي رطبة قليلاً ليمسك الدخان، ثم اختم برش العطر على الأطراف لتعزيز الفوحان.';
+          'بخّر الثوب وهو رطب قليلاً باستخدام ${ember.nameAr} ليمسك الدخان، ثم اختم بـ $sprays رشات من ${spray.nameAr} لتعزيز الثبات.';
       tipEn =
-          'Fumigate garments while slightly damp to lock in the smoke, then finish with sprays on outer edges.';
+          'Fumigate garments while slightly damp using ${ember.nameEn} to lock in smoke, then finish with $sprays sprays of ${spray.nameEn}.';
     }
 
     return (
@@ -327,6 +467,7 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
       recommendedSprays: sprays,
       tipAr: tipAr,
       tipEn: tipEn,
+      hasHeatWarning: heatWarning,
     );
   }
 
@@ -344,9 +485,18 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
     final activeOil = _oils.firstWhere((o) => o.id == _selectedOilId);
     final activeBakhoor =
         _bakhoors.firstWhere((b) => b.id == _selectedBakhoorId);
+    final activeEmber =
+        _emberHeats.firstWhere((e) => e.id == _selectedEmberId);
+    final activeOccasion =
+        _gulfOccasions.firstWhere((occ) => occ.id == _selectedOccasionId);
 
-    final protocol =
-        _calculateProtocol(activeOil, activeBakhoor, activeSpray);
+    final protocol = _calculateProtocol(
+      activeOil,
+      activeBakhoor,
+      activeEmber,
+      activeOccasion,
+      activeSpray,
+    );
 
     final double tolaMl = _tolaSize == 'full'
         ? 12.0
@@ -412,7 +562,9 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                         ),
                       ),
                       child: Text(
-                        isAr ? 'بروتوكول التطيّب الملكي' : 'Royal Ritual Score',
+                        isAr
+                            ? activeOccasion.nameAr
+                            : activeOccasion.nameEn,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: palette.accentText,
                               fontWeight: FontWeight.w700,
@@ -466,12 +618,46 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  isAr ? protocol.tipAr : protocol.tipEn,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.primaryText,
-                        height: 1.5,
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (protocol.hasHeatWarning
+                            ? palette.warningColor
+                            : palette.primaryAccent)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: (protocol.hasHeatWarning
+                              ? palette.warningColor
+                              : palette.primaryAccent)
+                          .withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        protocol.hasHeatWarning
+                            ? Icons.local_fire_department_rounded
+                            : Icons.tips_and_updates_outlined,
+                        size: 18,
+                        color: protocol.hasHeatWarning
+                            ? palette.warningColor
+                            : palette.accentText,
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isAr ? protocol.tipAr : protocol.tipEn,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: palette.primaryText,
+                                    height: 1.5,
+                                  ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -479,13 +665,20 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                       ? null
                       : () async {
                           setState(() => _isLoggingRitual = true);
+                          final bakhoorFullAr = activeBakhoor.id == 'none'
+                              ? activeBakhoor.nameAr
+                              : '${activeBakhoor.nameAr} • ${activeEmber.nameAr}';
+                          final bakhoorFullEn = activeBakhoor.id == 'none'
+                              ? activeBakhoor.nameEn
+                              : '${activeBakhoor.nameEn} • ${activeEmber.nameEn}';
+
                           await controller.quickLogGulfRitualWear(
                             sprayPerfumeId: activeSpray.perfumeId,
                             sprays: protocol.recommendedSprays,
                             oilNameAr: activeOil.nameAr,
                             oilNameEn: activeOil.nameEn,
-                            bakhoorNameAr: activeBakhoor.nameAr,
-                            bakhoorNameEn: activeBakhoor.nameEn,
+                            bakhoorNameAr: bakhoorFullAr,
+                            bakhoorNameEn: bakhoorFullEn,
                             sprayNameAr: activeSpray.nameAr,
                             sprayNameEn: activeSpray.nameEn,
                             sprayBrandAr: activeSpray.brandAr,
@@ -512,7 +705,9 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                     BlendShareSheet.show(
                       context,
                       isArabic: isAr,
-                      badgeText: isAr ? 'تطيّب خليجي' : 'Gulf Ritual',
+                      badgeText: isAr
+                          ? activeOccasion.nameAr
+                          : activeOccasion.nameEn,
                       blendTitle: isAr
                           ? '${activeOil.nameAr} × ${activeSpray.nameAr}'
                           : '${activeOil.nameEn} × ${activeSpray.nameEn}',
@@ -525,12 +720,16 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                       layers: isAr
                           ? [
                               'الأساس الزيتي: ${activeOil.nameAr} ($_swipesCount مسحات)',
-                              'التبخير: ${activeBakhoor.nameAr}',
+                              activeBakhoor.id == 'none'
+                                  ? 'التبخير: ${activeBakhoor.nameAr}'
+                                  : 'التبخير: ${activeBakhoor.nameAr} (${activeEmber.nameAr})',
                               'الختام: ${activeSpray.nameAr} (${protocol.recommendedSprays} رشات)',
                             ]
                           : [
                               'Oil Base: ${activeOil.nameEn} ($_swipesCount swipes)',
-                              'Fumigation: ${activeBakhoor.nameEn}',
+                              activeBakhoor.id == 'none'
+                                  ? 'Fumigation: ${activeBakhoor.nameEn}'
+                                  : 'Fumigation: ${activeBakhoor.nameEn} (${activeEmber.nameEn})',
                               'Finishing Spray: ${activeSpray.nameEn} (${protocol.recommendedSprays} sprays)',
                             ],
                     );
@@ -549,6 +748,27 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Occasion Selector
+          Text(
+            isAr ? 'المناسبة الخليجية' : 'Gulf Occasion',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _gulfOccasions.map((occ) {
+              return ChoiceChip(
+                label: Text(isAr ? occ.nameAr : occ.nameEn),
+                selected: occ.id == _selectedOccasionId,
+                onSelected: (_) =>
+                    setState(() => _selectedOccasionId = occ.id),
+              );
+            }).toList(growable: false),
           ),
 
           const SizedBox(height: 20),
@@ -642,11 +862,11 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
 
           const SizedBox(height: 20),
 
-          // Layer 2: Bakhoor
+          // Layer 2: Bakhoor & Ember Heat Engineering
           Text(
             isAr
-                ? '2. التبخير (العود والمعمول)'
-                : '2. Fumigation (Bakhoor & Agarwood)',
+                ? '2. هندسة التبخير (نوع الكسرة وحرارة الجمر)'
+                : '2. Fumigation Engineering (Wood & Ember Heat)',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
@@ -661,6 +881,53 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
               );
             }).toList(growable: false),
           ),
+          if (_selectedBakhoorId != 'none') ...[
+            const SizedBox(height: 12),
+            LiquidGlassCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        size: 18,
+                        color: palette.accentText,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        isAr
+                            ? 'درجة حرارة الجمر / وسيلة التبخير'
+                            : 'Ember Heat / Burner Type',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: palette.accentText,
+                            ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _emberHeats.map((emb) {
+                      return ChoiceChip(
+                        label: Text(isAr ? emb.nameAr : emb.nameEn),
+                        selected: emb.id == _selectedEmberId,
+                        onSelected: (_) =>
+                            setState(() => _selectedEmberId = emb.id),
+                      );
+                    }).toList(growable: false),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isAr ? activeEmber.descAr : activeEmber.descEn,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           const SizedBox(height: 20),
 
@@ -721,14 +988,14 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                           ? 'تجاوز مرحلة التبخير وانتقل مباشرة للرش.'
                           : 'Skip fumigation and proceed directly to spraying.')
                       : (isAr
-                          ? 'بخّر الملابس بـ ${activeBakhoor.nameAr} لمدة 30 ثانية قبل ارتدائها مباشرة.'
-                          : 'Fumigate garments with ${activeBakhoor.nameEn} for 30 seconds.'),
+                          ? 'جهّز ${activeEmber.nameAr} وبخّر الملابس بـ ${activeBakhoor.nameAr} لمدة 30 ثانية.'
+                          : 'Prepare ${activeEmber.nameEn} and fumigate garments with ${activeBakhoor.nameEn} for 30s.'),
                 ),
                 _StepRow(
                   step: '4',
                   text: isAr
-                      ? 'اختم بـ ${protocol.recommendedSprays} رشات من ${activeSpray.nameAr} على الأكتاف وطرف الغترة/الشماغ.'
-                      : 'Finish with ${protocol.recommendedSprays} sprays of ${activeSpray.nameEn} on shoulders.',
+                      ? 'اختم بـ ${protocol.recommendedSprays} رشات من ${activeSpray.nameAr} بما يناسب ${activeOccasion.nameAr}.'
+                      : 'Finish with ${protocol.recommendedSprays} sprays of ${activeSpray.nameEn} tailored for ${activeOccasion.nameEn}.',
                 ),
               ],
             ),
