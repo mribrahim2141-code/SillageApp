@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/perfume.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
+import '../widgets/blend_share_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 
 class _OudOilOption {
@@ -265,13 +266,12 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
         fam.contains('aquatic') ||
         fam.contains('green');
 
-    // Musk and Taif Rose act as universal bridges for any spray family
     if (oil.id == 'white_musk' || oil.id == 'taif_rose') {
       score += 8;
     } else if (isRichWarm) {
       score += 7;
     } else if (isFreshCitrus && oil.intensity >= 5) {
-      score -= 8; // Heavy Assam oud vs crisp citrus needs moderation
+      score -= 8;
     }
 
     if (bakhoor.id == 'hojari' && isFreshCitrus) {
@@ -441,6 +441,47 @@ class _GulfRitualScreenState extends State<GulfRitualScreen> {
                         color: palette.primaryText,
                         height: 1.5,
                       ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    BlendShareSheet.show(
+                      context,
+                      isArabic: isAr,
+                      badgeText: isAr ? 'تطيّب خليجي' : 'Gulf Ritual',
+                      blendTitle: isAr
+                          ? '${activeOil.nameAr} × ${activeSpray.nameAr}'
+                          : '${activeOil.nameEn} × ${activeSpray.nameEn}',
+                      subtitle: isAr
+                          ? 'الثبات المتوقع: ${protocol.longevityRangeAr}'
+                          : 'Longevity: ${protocol.longevityRangeEn}',
+                      compatibilityScore: protocol.harmonyScore,
+                      protocolSummary: isAr ? protocol.tipAr : protocol.tipEn,
+                      accentTint: Color(activeOil.colorHex),
+                      layers: isAr
+                          ? [
+                              'الأساس الزيتي: ${activeOil.nameAr} ($_swipesCount مسحات)',
+                              'التبخير: ${activeBakhoor.nameAr}',
+                              'الختام: ${activeSpray.nameAr} (${protocol.recommendedSprays} رشات)',
+                            ]
+                          : [
+                              'Oil Base: ${activeOil.nameEn} ($_swipesCount swipes)',
+                              'Fumigation: ${activeBakhoor.nameEn}',
+                              'Finishing Spray: ${activeSpray.nameEn} (${protocol.recommendedSprays} sprays)',
+                            ],
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.accentText,
+                    side: BorderSide(
+                      color: palette.primaryAccent.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 18),
+                  label: Text(
+                    isAr ? 'مشاركة بطاقة التطيّب' : 'Share Ritual Card',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
