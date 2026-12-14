@@ -35,34 +35,24 @@ jobs:
             fi
           fi
 
+      - name: Configure Android Release & ProGuard
+        run: |
+          printf '%s\n' \
+            '-dontwarn com.google.mlkit.vision.text.chinese.**' \
+            '-dontwarn com.google.mlkit.vision.text.devanagari.**' \
+            '-dontwarn com.google.mlkit.vision.text.japanese.**' \
+            '-dontwarn com.google.mlkit.vision.text.korean.**' \
+            > android/app/proguard-rules.pro
+
           if [ -f "android/app/build.gradle.kts" ]; then
-            if ! grep -q "isMinifyEnabled" android/app/build.gradle.kts; then
-              cat << 'EOF' >> android/app/build.gradle.kts
-
-          android {
-              buildTypes {
-                  getByName("release") {
-                      isMinifyEnabled = false
-                      isShrinkResources = false
-                  }
-              }
-          }
-          EOF
+            sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.getByName("debug")\n            isMinifyEnabled = false\n            isShrinkResources = false\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")/' android/app/build.gradle.kts
+            if ! grep -q "proguard-rules.pro" android/app/build.gradle.kts; then
+              printf '\nandroid {\n    buildTypes {\n        getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")\n        }\n    }\n}\n' >> android/app/build.gradle.kts
             fi
-          elif [ -f "android/app/build.gradle" ]; then
-            if ! grep -q "minifyEnabled" android/app/build.gradle; then
-              cat << 'EOF' >> android/app/build.gradle
+          fi
 
-          android {
-              buildTypes {
-                  release {
-                      minifyEnabled false
-                      shrinkResources false
-                  }
-              }
-          }
-          EOF
-            fi
+          if [ -f "android/app/build.gradle" ]; then
+            sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"/' android/app/build.gradle
           fi
 
       - name: Install dependencies
