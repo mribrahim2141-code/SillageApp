@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/services/backup_service.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 import '../widgets/liquid_glass_card.dart';
 
 /// Screen 4: Settings (الإعدادات) — Instant RTL/LTR switcher, Obsidian/Alabaster
-/// Liquid Glass theme toggle, wardrobe stats, and JSON clipboard backup.
+/// Liquid Glass theme toggle, wardrobe stats, and offline JSON Backup & Restore.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -22,6 +23,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = SillageScope.of(context);
     final strings = controller.strings;
     final palette = SillageTheme.paletteOf(context);
+    final isAr = strings.isArabic;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -183,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Data & JSON Backup Section
+        // Data & JSON Backup + Restore Section
         LiquidGlassCard(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -211,7 +213,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                strings.exportJsonSubtitle,
+                isAr
+                    ? 'احفظ نسخة كاملة من خزانتك العطرية وسجل تقويم الاستخدام في ملف JSON محلي أو انسخها.'
+                    : 'Save a full backup of your fragrance wardrobe and wear calendar logs as a local JSON file or copy it.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
@@ -219,9 +223,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () => _copyJsonBackup(controller),
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: Text(strings.copyBackupButton),
+                      onPressed: () => _exportFullBackup(controller),
+                      icon: const Icon(Icons.save_alt_rounded, size: 18),
+                      label: Text(
+                        isAr ? 'حفظ ونسخ النسخة' : 'Export & Copy',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -231,6 +237,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     label: Text(strings.viewJsonButton),
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _openRestoreDialog(context, controller),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: palette.primaryAccent.withValues(alpha: 0.6),
+                  ),
+                ),
+                icon: Icon(
+                  Icons.restore_page_outlined,
+                  size: 18,
+                  color: palette.accentText,
+                ),
+                label: Text(
+                  isAr
+                      ? 'استعادة نسخة احتياطية (JSON)'
+                      : 'Restore Backup (JSON)',
+                  style: TextStyle(
+                    color: palette.accentText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
               Divider(color: palette.specularBorderEnd),
@@ -291,11 +320,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _copyJsonBackup(SillageController controller) async {
-    final jsonText = await controller.exportWardrobeJson();
-    await Clipboard.setData(ClipboardData(text: jsonText));
+  Future<void> _exportFullBackup(SillageController controller) async {
+    final isAr = controller.strings.isArabic;
+    final result = await BackupService.exportBackup(
+      perfumes: controller.perfumes,
+    );
+    await Clipboard.setData(ClipboardData(text: result.jsonContent));
     if (mounted) {
-      setState(() => _liveStatus = controller.strings.jsonCopiedMessage);
+      setState(() {
+        if (result.publicDownloadPath != null) {
+          _liveStatus = isAr
+              ? 'تم حفظ النسخة في مجلد التنزيلات (Downloads) ونسخها للحافظة.'
+              : 'Backup saved to Downloads folder and copied to clipboard.';
+        } else {
+          _liveStatus = isAr
+              ? 'تم حفظ النسخة الاحتياطية محلياً ونسخها للحافظة.'
+              : 'Backup saved locally and copied to clipboard.';
+        }
+      });
     }
   }
 
@@ -303,7 +345,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     SillageController controller,
   ) async {
-    final jsonText = await controller.exportWardrobeJson();
+    final result = await BackupService.exportBackup(
+      perfumes: controller.perfumes,
+    );
     if (!context.mounted) return;
     final strings = controller.strings;
 
@@ -317,7 +361,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             height: 320,
             child: SingleChildScrollView(
               child: SelectableText(
-                jsonText,
+                result.jsonContent,
                 style: Theme.of(dialogCtx).textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
                     ),
@@ -331,7 +375,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             FilledButton.icon(
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: jsonText));
+                await Clipboard.setData(
+                  ClipboardData(text: result.jsonContent),
+                );
                 if (dialogCtx.mounted) {
                   Navigator.of(dialogCtx).pop();
                 }
@@ -346,6 +392,175 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       },
     );
+  }
+
+  Future<void> _openRestoreDialog(
+    BuildContext context,
+    SillageController controller,
+  ) async {
+    final isAr = controller.strings.isArabic;
+    final jsonInputController = TextEditingController();
+    bool replaceExisting = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                isAr ? 'استعادة نسخة احتياطية' : 'Restore Backup',
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final saved = await BackupService
+                                  .readLatestInternalBackup();
+                              if (saved != null && saved.isNotEmpty) {
+                                setDialogState(() {
+                                  jsonInputController.text = saved;
+                                  dialogError = null;
+                                });
+                              } else {
+                                setDialogState(() {
+                                  dialogError = isAr
+                                      ? 'لا توجد نسخة محفوظة مسبقاً على هذا الجهاز.'
+                                      : 'No saved local backup found on this device.';
+                                });
+                              }
+                            },
+                            icon: const Icon(Icons.history_rounded, size: 16),
+                            label: Text(
+                              isAr ? 'آخر نسخة محفوظة' : 'Load Saved',
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final clip =
+                                  await Clipboard.getData(Clipboard.kTextPlain);
+                              final text = clip?.text ?? '';
+                              if (text.trim().isNotEmpty) {
+                                setDialogState(() {
+                                  jsonInputController.text = text;
+                                  dialogError = null;
+                                });
+                              }
+                            },
+                            icon:
+                                const Icon(Icons.content_paste_rounded, size: 16),
+                            label: Text(
+                              isAr ? 'لصق من الحافظة' : 'Paste Clipboard',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: jsonInputController,
+                        maxLines: 6,
+                        style: Theme.of(dialogCtx).textTheme.bodySmall?.copyWith(
+                              fontFamily: 'monospace',
+                            ),
+                        decoration: InputDecoration(
+                          hintText: isAr
+                              ? 'ألصق نص النسخة الاحتياطية (JSON) هنا...'
+                              : 'Paste backup JSON text here...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: Text(
+                              isAr ? 'دمج مع الحالية' : 'Merge',
+                            ),
+                            selected: !replaceExisting,
+                            onSelected: (_) =>
+                                setDialogState(() => replaceExisting = false),
+                          ),
+                          ChoiceChip(
+                            label: Text(
+                              isAr ? 'استبدال الكل' : 'Replace All',
+                            ),
+                            selected: replaceExisting,
+                            onSelected: (_) =>
+                                setDialogState(() => replaceExisting = true),
+                          ),
+                        ],
+                      ),
+                      if (dialogError != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          dialogError!,
+                          style: TextStyle(
+                            color: Theme.of(dialogCtx).colorScheme.error,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  child: Text(controller.strings.cancel),
+                ),
+                FilledButton.icon(
+                  onPressed: () async {
+                    final parsed = BackupService.parseBackupJson(
+                      jsonInputController.text,
+                    );
+                    if (parsed == null) {
+                      setDialogState(() {
+                        dialogError = isAr
+                            ? 'صيغة JSON غير صالحة أو فارغة.'
+                            : 'Invalid or empty backup JSON.';
+                      });
+                      return;
+                    }
+                    final summary = await controller.restoreBackup(
+                      parsed,
+                      replaceExisting: replaceExisting,
+                    );
+                    if (dialogCtx.mounted) {
+                      Navigator.of(dialogCtx).pop();
+                    }
+                    if (mounted) {
+                      setState(() {
+                        _liveStatus = isAr
+                            ? 'تمت استعادة ${summary.perfumesRestored} عطر و ${summary.logsRestored} سجل تقويم بنجاح.'
+                            : 'Restored ${summary.perfumesRestored} perfumes and ${summary.logsRestored} calendar logs.';
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(isAr ? 'استعادة الآن' : 'Restore Now'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    jsonInputController.dispose();
   }
 
   Future<void> _confirmReset(
