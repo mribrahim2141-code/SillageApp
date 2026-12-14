@@ -6,12 +6,14 @@ import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
 import '../widgets/blend_share_sheet.dart';
 import '../widgets/compatibility_gauge.dart';
+import '../widgets/decant_restock_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
 
 /// Screen 2: Layer Lab (مختبر الدمج) — Dual glass selector slots, Smart Auto-Match,
-/// live animated compatibility gauge, one-tap wear check-in, share cards & saved recipes.
+/// live animated compatibility gauge, one-tap wear check-in, missing-note discovery,
+/// share cards & saved recipes.
 class LayerLabScreen extends StatefulWidget {
   const LayerLabScreen({super.key});
 
@@ -515,6 +517,14 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
           ),
         ],
 
+        if (controller.perfumes.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _MissingNoteDiscoveryCard(
+            perfumes: controller.perfumes,
+            isArabic: strings.isArabic,
+          ),
+        ],
+
         const SizedBox(height: 20),
 
         // Saved Recipes Section
@@ -874,6 +884,263 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
         });
       }
     }
+  }
+}
+
+class _BridgeCandidate {
+  const _BridgeCandidate({
+    required this.noteEn,
+    required this.noteAr,
+    required this.decantNameEn,
+    required this.decantNameAr,
+    required this.colorHex,
+    required this.partners,
+  });
+
+  final String noteEn;
+  final String noteAr;
+  final String decantNameEn;
+  final String decantNameAr;
+  final int colorHex;
+  final List<String> partners;
+}
+
+class _MissingNoteDiscoveryCard extends StatefulWidget {
+  const _MissingNoteDiscoveryCard({
+    required this.perfumes,
+    required this.isArabic,
+  });
+
+  final List<Perfume> perfumes;
+  final bool isArabic;
+
+  @override
+  State<_MissingNoteDiscoveryCard> createState() =>
+      _MissingNoteDiscoveryCardState();
+}
+
+class _MissingNoteDiscoveryCardState extends State<_MissingNoteDiscoveryCard> {
+  int _selectedIndex = 0;
+
+  static const List<_BridgeCandidate> _bridgeCatalog = [
+    _BridgeCandidate(
+      noteEn: 'Saffron',
+      noteAr: 'الزعفران',
+      decantNameEn: 'Saffron & Suede Elixir Decant',
+      decantNameAr: 'تقسيمة الزعفران والجلد المخملي',
+      colorHex: 0xFFC84B31,
+      partners: ['oud', 'rose', 'amber', 'leather', 'vanilla', 'sandalwood'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'White Musk',
+      noteAr: 'المسك الأبيض',
+      decantNameEn: 'Pure White Musk Layering Base',
+      decantNameAr: 'تقسيمة المسك الأبيض النقي للدمج',
+      colorHex: 0xFFE6D59A,
+      partners: ['bergamot', 'rose', 'oud', 'jasmine', 'cedar', 'iris'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'Cardamom',
+      noteAr: 'الهيل',
+      decantNameEn: 'Spiced Cardamom & Tonka Decant',
+      decantNameAr: 'تقسيمة الهيل وحبوب التونكا',
+      colorHex: 0xFFB8864B,
+      partners: ['vanilla', 'coffee', 'bergamot', 'amber', 'cedar', 'vetiver'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'Iris',
+      noteAr: 'السوسن',
+      decantNameEn: 'Velvet Iris & Ambrette Decant',
+      decantNameAr: 'تقسيمة السوسن المخملي والأمبريت',
+      colorHex: 0xFF3C5388,
+      partners: ['bergamot', 'vanilla', 'leather', 'musk', 'vetiver', 'cedar'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'Vanilla',
+      noteAr: 'الفانيليا',
+      decantNameEn: 'Madagascar Vanilla & Benzoin Decant',
+      decantNameAr: 'تقسيمة فانيليا مدغشقر والجاوي',
+      colorHex: 0xFFD4AF37,
+      partners: ['oud', 'tobacco', 'coffee', 'rose', 'bergamot', 'cinnamon'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'Bergamot',
+      noteAr: 'البرغموت',
+      decantNameEn: 'Calabrian Bergamot Lift Decant',
+      decantNameAr: 'تقسيمة برغموت كالابريا المنعش',
+      colorHex: 0xFF39A7B8,
+      partners: ['oud', 'amber', 'vetiver', 'cedar', 'musk', 'lavender'],
+    ),
+    _BridgeCandidate(
+      noteEn: 'Pink Pepper',
+      noteAr: 'الفلفل الوردي',
+      decantNameEn: 'Pink Pepper & Incense Spark Decant',
+      decantNameAr: 'تقسيمة الفلفل الوردي والبخور',
+      colorHex: 0xFFB03A5B,
+      partners: ['rose', 'bergamot', 'patchouli', 'amber', 'cedar', 'oud'],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final isAr = widget.isArabic;
+
+    final existingNotesLower = widget.perfumes
+        .expand((p) => p.allNotes)
+        .map((n) => n.trim().toLowerCase())
+        .toSet();
+
+    final missingPool = _bridgeCatalog
+        .where((c) => !existingNotesLower.contains(c.noteEn.toLowerCase()))
+        .toList(growable: false);
+
+    final activePool = missingPool.isNotEmpty ? missingPool : _bridgeCatalog;
+
+    final scored = activePool.map((candidate) {
+      final matchedBottles = widget.perfumes.where((p) {
+        final notesStr = p.allNotes.join(' ').toLowerCase();
+        return candidate.partners.any((partner) => notesStr.contains(partner));
+      }).toList(growable: false);
+
+      final effectiveMatches = matchedBottles.isNotEmpty
+          ? matchedBottles
+          : widget.perfumes.take(2).toList(growable: false);
+
+      final compatibility =
+          (88 + (effectiveMatches.length * 2)).clamp(88, 97);
+
+      return (
+        candidate: candidate,
+        matchedBottles: effectiveMatches,
+        compatibility: compatibility,
+      );
+    }).toList(growable: false)
+      ..sort(
+        (a, b) => b.matchedBottles.length.compareTo(a.matchedBottles.length),
+      );
+
+    final top3 = scored.take(3).toList(growable: false);
+    final safeIndex = _selectedIndex % top3.length;
+    final current = top3[safeIndex];
+    final noteLabel =
+        isAr ? current.candidate.noteAr : current.candidate.noteEn;
+    final pairedNames = current.matchedBottles
+        .take(3)
+        .map((p) => p.localizedName(isAr))
+        .join(isAr ? '، ' : ', ');
+
+    return LiquidGlassCard(
+      ambientColor: Color(current.candidate.colorHex),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.explore_outlined,
+                size: 20,
+                color: palette.accentText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    isAr
+                        ? 'مكتشف النوتة المفقودة (توليفات جديدة)'
+                        : 'Missing Note Discovery (Unlock New Blends)',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: palette.accentText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: palette.primaryAccent.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: palette.primaryAccent),
+                ),
+                child: Text(
+                  '${current.compatibility}%',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: palette.accentText,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(top3.length, (idx) {
+              final item = top3[idx];
+              final label = isAr ? item.candidate.noteAr : item.candidate.noteEn;
+              return ChoiceChip(
+                label: Text('+ $label'),
+                selected: idx == safeIndex,
+                onSelected: (_) => setState(() => _selectedIndex = idx),
+              );
+            }),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            isAr
+                ? 'إضافة نوتة ($noteLabel) إلى خزانتك تفتح ${current.matchedBottles.length} توليفات جديدة بتناغم يصل إلى ${current.compatibility}% مع: $pairedNames.'
+                : 'Adding ($noteLabel) unlocks ${current.matchedBottles.length} new layering blends up to ${current.compatibility}% harmony with: $pairedNames.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: palette.primaryText,
+                  height: 1.5,
+                ),
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () {
+              final template = widget.perfumes.first;
+              final decantPerfume = Perfume(
+                nameEn: current.candidate.decantNameEn,
+                nameAr: current.candidate.decantNameAr,
+                brandEn: 'SILLAGE Discovery Decant',
+                brandAr: 'تقسيمات اكتشاف سيّاج',
+                concentration: template.concentration,
+                family: template.family,
+                topNotes: [current.candidate.noteEn],
+                heartNotes: [current.candidate.noteEn],
+                baseNotes: const ['Amber', 'Musk'],
+                bottleSizeMl: 5,
+                remainingMl: 5.0,
+                liquidColorHex: current.candidate.colorHex,
+                idealSeasons: const ['Autumn', 'Winter', 'Spring'],
+              );
+              DecantRestockSheet.show(
+                context,
+                perfume: decantPerfume,
+                isArabic: isAr,
+              );
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: palette.accentText,
+              side: BorderSide(
+                color: palette.primaryAccent.withValues(alpha: 0.7),
+              ),
+            ),
+            icon: const Icon(Icons.local_mall_outlined, size: 18),
+            label: Text(
+              isAr
+                  ? 'اطلب عينة (Decant) لتجربة $noteLabel'
+                  : 'Request Decant to Try $noteLabel',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
