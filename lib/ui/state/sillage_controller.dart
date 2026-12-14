@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../data/services/backup_service.dart';
+import '../../data/services/wear_calendar_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/layering_recipe.dart';
 import '../../domain/entities/perfume.dart';
@@ -352,6 +354,75 @@ class SillageController extends ChangeNotifier {
   }
 
   Future<String> exportWardrobeJson() => _repository.exportWardrobeJson();
+
+  /// Restores perfumes and daily wear calendar logs from a parsed [BackupPayload].
+  Future<({int perfumesRestored, int logsRestored})> restoreBackup(
+    BackupPayload payload, {
+    bool replaceExisting = false,
+  }) async {
+    if (replaceExisting) {
+      final current = await _repository.getAllPerfumes();
+      for (final p in current) {
+        if (p.id != null) {
+          await _repository.deletePerfume(p.id!);
+        }
+      }
+    }
+
+    final existingPerfumes = await _repository.getAllPerfumes();
+    final existingKeys = existingPerfumes
+        .map(
+          (p) =>
+              '${p.nameEn.trim().toLowerCase()}|${p.brandEn.trim().toLowerCase()}',
+        )
+        .toSet();
+
+    int perfumesCount = 0;
+    for (final p in payload.perfumes) {
+      final key =
+          '${p.nameEn.trim().toLowerCase()}|${p.brandEn.trim().toLowerCase()}';
+      if (!replaceExisting && existingKeys.contains(key)) {
+        continue;
+      }
+      await _repository.insertPerfume(p);
+      existingKeys.add(key);
+      perfumesCount++;
+    }
+
+    final existingLogs = await WearCalendarService.loadAll();
+    if (replaceExisting) {
+      for (final log in existingLogs) {
+        await WearCalendarService.deleteEntry(log.id);
+      }
+    }
+    final currentLogsAfter = await WearCalendarService.loadAll();
+    final existingLogIds = currentLogsAfter.map((e) => e.id).toSet();
+
+    int logsCount = 0;
+    for (final log in payload.wearLogs) {
+      if (!existingLogIds.contains(log.id)) {
+        await WearCalendarService.addEntry(log);
+        existingLogIds.add(log.id);
+        logsCount++;
+      }
+    }
+
+    await _reloadData();
+    if (_perfumes.length >= 2 &&
+        (_labFirstPerfumeId == null || _labSecondPerfumeId == null)) {
+      final best = _engine.findBestAutoMatch(
+        _perfumes,
+        tempC: _tempC,
+        humidityPct: _humidityPct,
+      );
+      if (best != null) {
+        _labFirstPerfumeId = best.basePerfume.id;
+        _labSecondPerfumeId = best.topPerfume.id;
+      }
+    }
+    notifyListeners();
+    return (perfumesRestored: perfumesCount, logsRestored: logsCount);
+  }
 
   Future<void> resetToSeedData() async {
     await _repository.resetToSeedData();
