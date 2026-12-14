@@ -82,6 +82,14 @@ class SillageController extends ChangeNotifier {
   Perfume? get labFirstPerfume => perfumeById(_labFirstPerfumeId);
   Perfume? get labSecondPerfume => perfumeById(_labSecondPerfumeId);
 
+  /// Top candidate perfume for One-Tap Quick Wear Check-in on the home screen.
+  Perfume? get quickWearCandidate {
+    final daily = dailySingleRecommendations;
+    if (daily.isNotEmpty) return daily.first.perfume;
+    if (_perfumes.isNotEmpty) return _perfumes.first;
+    return null;
+  }
+
   LayeringResult? get currentLayeringResult {
     final first = labFirstPerfume;
     final second = labSecondPerfume;
@@ -296,6 +304,141 @@ class SillageController extends ChangeNotifier {
     await _reloadData();
     notifyListeners();
     return updated;
+  }
+
+  /// One-tap wear check-in for a single perfume: deducts sprays & records in Wear Calendar.
+  Future<void> quickLogSingleWear(
+    Perfume perfume, {
+    int sprays = 3,
+    String note = '',
+  }) async {
+    if (perfume.id != null && sprays > 0) {
+      await _repository.logWear(
+        perfumeId: perfume.id!,
+        spraysUsed: sprays,
+        tempCelsius: _tempC,
+        occasion: _occasion.code,
+      );
+    }
+
+    final now = DateTime.now();
+    await WearCalendarService.addEntry(
+      WearLogEntry(
+        id: 'quick_${now.millisecondsSinceEpoch}',
+        dateKey: WearCalendarService.formatDateKey(now),
+        perfumeId: perfume.id,
+        nameAr: perfume.localizedName(true),
+        nameEn: perfume.localizedName(false),
+        brandAr: perfume.localizedBrand(true),
+        brandEn: perfume.localizedBrand(false),
+        colorHex: perfume.liquidColorHex,
+        sprays: sprays,
+        note: note.isNotEmpty
+            ? note
+            : (_isArabic ? 'تطيّب سريع بضغطة واحدة' : 'One-Tap Quick Check-in'),
+      ),
+    );
+
+    await _reloadData();
+    notifyListeners();
+  }
+
+  /// One-tap wear check-in for a 2-perfume layering blend from Layer Lab.
+  Future<void> quickLogBlendWear({
+    required Perfume basePerfume,
+    required Perfume topPerfume,
+    required int baseSprays,
+    required int topSprays,
+    int? recipeId,
+  }) async {
+    if (basePerfume.id != null && baseSprays > 0) {
+      await _repository.logWear(
+        perfumeId: basePerfume.id!,
+        recipeId: recipeId,
+        spraysUsed: baseSprays,
+        tempCelsius: _tempC,
+        occasion: _occasion.code,
+      );
+    }
+    if (topPerfume.id != null && topSprays > 0) {
+      await _repository.logWear(
+        perfumeId: topPerfume.id!,
+        recipeId: recipeId,
+        spraysUsed: topSprays,
+        tempCelsius: _tempC,
+        occasion: _occasion.code,
+      );
+    }
+
+    final now = DateTime.now();
+    await WearCalendarService.addEntry(
+      WearLogEntry(
+        id: 'blend_${now.millisecondsSinceEpoch}',
+        dateKey: WearCalendarService.formatDateKey(now),
+        perfumeId: basePerfume.id,
+        nameAr:
+            '${basePerfume.localizedName(true)} + ${topPerfume.localizedName(true)}',
+        nameEn:
+            '${basePerfume.localizedName(false)} + ${topPerfume.localizedName(false)}',
+        brandAr:
+            '${basePerfume.localizedBrand(true)} × ${topPerfume.localizedBrand(true)}',
+        brandEn:
+            '${basePerfume.localizedBrand(false)} × ${topPerfume.localizedBrand(false)}',
+        colorHex: basePerfume.liquidColorHex,
+        sprays: baseSprays + topSprays,
+        note: _isArabic
+            ? 'خلطة مختبر الدمج ($baseSprays أساس + $topSprays رفع)'
+            : 'Layer Lab Blend ($baseSprays base + $topSprays lift)',
+      ),
+    );
+
+    await _reloadData();
+    notifyListeners();
+  }
+
+  /// One-tap wear check-in for Gulf Perfuming Ritual (Oud Oil + Bakhoor + Spray).
+  Future<void> quickLogGulfRitualWear({
+    int? sprayPerfumeId,
+    required int sprays,
+    required String oilNameAr,
+    required String oilNameEn,
+    required String bakhoorNameAr,
+    required String bakhoorNameEn,
+    required String sprayNameAr,
+    required String sprayNameEn,
+    required String sprayBrandAr,
+    required String sprayBrandEn,
+    required int colorHex,
+  }) async {
+    if (sprayPerfumeId != null && sprays > 0) {
+      await _repository.logWear(
+        perfumeId: sprayPerfumeId,
+        spraysUsed: sprays,
+        tempCelsius: _tempC,
+        occasion: _occasion.code,
+      );
+    }
+
+    final now = DateTime.now();
+    await WearCalendarService.addEntry(
+      WearLogEntry(
+        id: 'gulf_${now.millisecondsSinceEpoch}',
+        dateKey: WearCalendarService.formatDateKey(now),
+        perfumeId: sprayPerfumeId,
+        nameAr: '$oilNameAr + $sprayNameAr',
+        nameEn: '$oilNameEn + $sprayNameEn',
+        brandAr: sprayBrandAr,
+        brandEn: sprayBrandEn,
+        colorHex: colorHex,
+        sprays: sprays,
+        note: _isArabic
+            ? 'تطيّب خليجي: $oilNameAr • $bakhoorNameAr'
+            : 'Gulf Ritual: $oilNameEn • $bakhoorNameEn',
+      ),
+    );
+
+    await _reloadData();
+    notifyListeners();
   }
 
   Future<List<WearLog>> getWearLogsForPerfume(int perfumeId) {
