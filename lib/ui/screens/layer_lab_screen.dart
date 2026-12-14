@@ -11,7 +11,7 @@ import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
 
 /// Screen 2: Layer Lab (مختبر الدمج) — Dual glass selector slots, Smart Auto-Match,
-/// live animated compatibility gauge, golden bridge notes, spraying protocol, share cards & saved recipes.
+/// live animated compatibility gauge, one-tap wear check-in, share cards & saved recipes.
 class LayerLabScreen extends StatefulWidget {
   const LayerLabScreen({super.key});
 
@@ -21,6 +21,7 @@ class LayerLabScreen extends StatefulWidget {
 
 class _LayerLabScreenState extends State<LayerLabScreen> {
   String? _statusAnnouncement;
+  bool _isLoggingWear = false;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +80,7 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.auto_awesome_rounded,
+                    Icons.check_circle_rounded,
                     size: 18,
                     color: palette.accentText,
                   ),
@@ -366,76 +367,121 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
 
                 const SizedBox(height: 18),
 
-                // Save Recipe Button
+                // One-Tap "Wore This Blend Today" Button
                 FilledButton.icon(
-                  onPressed: () => _openSaveRecipeDialog(
-                    context,
-                    controller,
-                    result.estimatedLongevityHours,
+                  onPressed: _isLoggingWear
+                      ? null
+                      : () async {
+                          setState(() => _isLoggingWear = true);
+                          await controller.quickLogBlendWear(
+                            basePerfume: result.basePerfume,
+                            topPerfume: result.topPerfume,
+                            baseSprays: result.recommendedBaseSprays,
+                            topSprays: result.recommendedTopSprays,
+                          );
+                          if (mounted) {
+                            setState(() {
+                              _isLoggingWear = false;
+                              _statusAnnouncement = strings.isArabic
+                                  ? 'تم تسجيل الخلطة في التقويم وخصم (${result.recommendedBaseSprays} + ${result.recommendedTopSprays}) رشات من المخزون.'
+                                  : 'Blend logged to Wear Calendar & deducted (${result.recommendedBaseSprays} + ${result.recommendedTopSprays}) sprays.';
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(
+                    strings.isArabic
+                        ? 'ارتديت هذه الخلطة اليوم'
+                        : 'Wore This Blend Today',
                   ),
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  label: Text(strings.saveRecipeButton),
                 ),
 
                 const SizedBox(height: 10),
 
-                // Share Blend Card Button
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final isAr = strings.isArabic;
-                    final baseSprayText = _formatSprayBadge(
-                      result.recommendedBaseSprays,
-                      result.basePerfume.concentration.isOil,
-                      isAr,
-                    );
-                    final topSprayText = _formatSprayBadge(
-                      result.recommendedTopSprays,
-                      result.topPerfume.concentration.isOil,
-                      isAr,
-                    );
-                    final bridgeText = result.bridgeNotes.isNotEmpty
-                        ? result.bridgeNotes
-                            .map((n) => NoteTranslations.localize(n, isAr))
-                            .join(' • ')
-                        : (isAr ? 'تناغم عطري متوازن' : 'Harmonious accord');
-
-                    BlendShareSheet.show(
-                      context,
-                      isArabic: isAr,
-                      badgeText: isAr ? 'توليفة سيّاج' : 'SILLAGE Blend',
-                      blendTitle:
-                          '${result.basePerfume.localizedName(isAr)} + ${result.topPerfume.localizedName(isAr)}',
-                      subtitle:
-                          '${result.basePerfume.localizedBrand(isAr)} × ${result.topPerfume.localizedBrand(isAr)} • ${result.estimatedLongevityHours}${strings.hoursShort}',
-                      compatibilityScore: result.score,
-                      protocolSummary: result.localizedProtocol(isAr),
-                      accentTint: Color(result.basePerfume.liquidColorHex),
-                      layers: isAr
-                          ? [
-                              '${strings.anchorFirst}: ${result.basePerfume.localizedName(true)} ($baseSprayText)',
-                              '${strings.liftSecond}: ${result.topPerfume.localizedName(true)} ($topSprayText)',
-                              '${strings.bridgeNotesTitle}: $bridgeText',
-                            ]
-                          : [
-                              '${strings.anchorFirst}: ${result.basePerfume.localizedName(false)} ($baseSprayText)',
-                              '${strings.liftSecond}: ${result.topPerfume.localizedName(false)} ($topSprayText)',
-                              '${strings.bridgeNotesTitle}: $bridgeText',
-                            ],
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: palette.accentText,
-                    side: BorderSide(
-                      color: palette.primaryAccent.withValues(alpha: 0.65),
+                // Save Recipe & Share Blend Card Row
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openSaveRecipeDialog(
+                          context,
+                          controller,
+                          result.estimatedLongevityHours,
+                        ),
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                        label: Text(
+                          strings.saveRecipeButton,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
-                  ),
-                  icon: const Icon(Icons.share_rounded, size: 18),
-                  label: Text(
-                    strings.isArabic
-                        ? 'مشاركة بطاقة الخلطة'
-                        : 'Share Blend Card',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          final isAr = strings.isArabic;
+                          final baseSprayText = _formatSprayBadge(
+                            result.recommendedBaseSprays,
+                            result.basePerfume.concentration.isOil,
+                            isAr,
+                          );
+                          final topSprayText = _formatSprayBadge(
+                            result.recommendedTopSprays,
+                            result.topPerfume.concentration.isOil,
+                            isAr,
+                          );
+                          final bridgeText = result.bridgeNotes.isNotEmpty
+                              ? result.bridgeNotes
+                                  .map(
+                                    (n) => NoteTranslations.localize(n, isAr),
+                                  )
+                                  .join(' • ')
+                              : (isAr
+                                  ? 'تناغم عطري متوازن'
+                                  : 'Harmonious accord');
+
+                          BlendShareSheet.show(
+                            context,
+                            isArabic: isAr,
+                            badgeText: isAr ? 'توليفة سيّاج' : 'SILLAGE Blend',
+                            blendTitle:
+                                '${result.basePerfume.localizedName(isAr)} + ${result.topPerfume.localizedName(isAr)}',
+                            subtitle:
+                                '${result.basePerfume.localizedBrand(isAr)} × ${result.topPerfume.localizedBrand(isAr)} • ${result.estimatedLongevityHours}${strings.hoursShort}',
+                            compatibilityScore: result.score,
+                            protocolSummary: result.localizedProtocol(isAr),
+                            accentTint:
+                                Color(result.basePerfume.liquidColorHex),
+                            layers: isAr
+                                ? [
+                                    '${strings.anchorFirst}: ${result.basePerfume.localizedName(true)} ($baseSprayText)',
+                                    '${strings.liftSecond}: ${result.topPerfume.localizedName(true)} ($topSprayText)',
+                                    '${strings.bridgeNotesTitle}: $bridgeText',
+                                  ]
+                                : [
+                                    '${strings.anchorFirst}: ${result.basePerfume.localizedName(false)} ($baseSprayText)',
+                                    '${strings.liftSecond}: ${result.topPerfume.localizedName(false)} ($topSprayText)',
+                                    '${strings.bridgeNotesTitle}: $bridgeText',
+                                  ],
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.accentText,
+                          side: BorderSide(
+                            color: palette.primaryAccent.withValues(alpha: 0.65),
+                          ),
+                        ),
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: Text(
+                          strings.isArabic ? 'مشاركة البطاقة' : 'Share Card',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -544,6 +590,31 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: strings.isArabic
+                          ? 'ارتديت هذه الخلطة اليوم'
+                          : 'Wore Today',
+                      onPressed: () async {
+                        await controller.quickLogBlendWear(
+                          basePerfume: base,
+                          topPerfume: top,
+                          baseSprays: recipe.baseSprays,
+                          topSprays: recipe.topSprays,
+                          recipeId: recipe.id,
+                        );
+                        if (mounted) {
+                          setState(() {
+                            _statusAnnouncement = strings.isArabic
+                                ? 'تم تسجيل ($title) في تقويم اليوم.'
+                                : 'Logged ($title) to today\'s calendar.';
+                          });
+                        }
+                      },
+                      icon: Icon(
+                        Icons.check_circle_outline_rounded,
+                        color: palette.successColor,
                       ),
                     ),
                     IconButton(
