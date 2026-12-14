@@ -7,6 +7,7 @@ import '../../domain/entities/wear_log.dart';
 import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
+import '../widgets/decant_restock_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
@@ -16,7 +17,7 @@ import 'wear_calendar_screen.dart';
 /// - Animated interactive Olfactory Pyramid (Top / Heart / Base)
 /// - Smart Bottle Tracker with 1..10 sprays wear logging (0.1 ml per spray)
 /// - Automatic sync with Daily Wear Calendar
-/// - Low-stock alert banner when remaining volume < 15%
+/// - Low-stock alert banner & Decant/Restock concierge trigger
 /// - Persisted SQLite wear history
 class PerfumeDetailScreen extends StatefulWidget {
   const PerfumeDetailScreen({
@@ -272,7 +273,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                   ),
                 ],
 
-                // Low-stock alert banner when remaining liquid < 15%
+                // Low-stock alert banner + direct Restock/Decant CTA when remaining liquid < 15%
                 if (perfume.isLowStock) ...[
                   const SizedBox(height: 14),
                   Semantics(
@@ -289,24 +290,56 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                           color: palette.warningColor.withValues(alpha: 0.7),
                         ),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            color: palette.warningColor,
-                            size: 24,
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: palette.warningColor,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  strings.lowStockAlertBanner,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        color: palette.warningColor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              strings.lowStockAlertBanner,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: palette.warningColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                          const SizedBox(height: 10),
+                          FilledButton.icon(
+                            onPressed: () => DecantRestockSheet.show(
+                              context,
+                              perfume: perfume,
+                              isArabic: strings.isArabic,
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: palette.warningColor,
+                              foregroundColor: const Color(0xFF0A0A0D),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.shopping_bag_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              strings.isArabic
+                                  ? 'اطلب إعادة تعبئة أو عينة الآن'
+                                  : 'Order Restock or Decant Now',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -394,6 +427,30 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                                 context, controller, perfume),
                         icon: const Icon(Icons.opacity_rounded),
                         label: Text(strings.logWearButton),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => DecantRestockSheet.show(
+                          context,
+                          perfume: perfume,
+                          isArabic: strings.isArabic,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.accentText,
+                          side: BorderSide(
+                            color: palette.primaryAccent.withValues(alpha: 0.65),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.local_mall_outlined,
+                          size: 18,
+                        ),
+                        label: Text(
+                          strings.isArabic
+                              ? 'طلب عينة (Decant) أو إعادة تعبئة'
+                              : 'Request Decant or Restock',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
