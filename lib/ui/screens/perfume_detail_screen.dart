@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/maceration_wishlist_service.dart';
 import '../../data/services/wear_calendar_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
@@ -16,11 +17,11 @@ import 'wear_calendar_screen.dart';
 
 /// Full fragrance inspection screen featuring:
 /// - Edit & volume calibration modal sheet
+/// - Maceration (Resting & Maturation) countdown timer
 /// - Animated interactive Olfactory Pyramid (Top / Heart / Base)
 /// - Smart Bottle Tracker with 1..10 sprays wear logging (0.1 ml per spray)
 /// - Automatic sync with Daily Wear Calendar
 /// - Low-stock alert banner & Decant/Restock concierge trigger
-/// - Persisted SQLite wear history
 class PerfumeDetailScreen extends StatefulWidget {
   const PerfumeDetailScreen({
     super.key,
@@ -35,6 +36,7 @@ class PerfumeDetailScreen extends StatefulWidget {
 
 class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
   List<WearLog> _history = const [];
+  MacerationPlan? _macerationPlan;
   String? _liveAnnouncement;
 
   @override
@@ -46,8 +48,14 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
   Future<void> _loadHistory() async {
     final controller = SillageScope.of(context);
     final logs = await controller.getWearLogsForPerfume(widget.perfumeId);
+    final plan = await MacerationWishlistService.getMacerationForPerfume(
+      widget.perfumeId,
+    );
     if (mounted) {
-      setState(() => _history = logs);
+      setState(() {
+        _history = logs;
+        _macerationPlan = plan;
+      });
     }
   }
 
@@ -57,6 +65,35 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
         builder: (_) => const WearCalendarScreen(),
       ),
     );
+  }
+
+  Future<void> _startMaceration(int days, bool isArabic) async {
+    final plan = MacerationPlan(
+      perfumeId: widget.perfumeId,
+      startMillis: DateTime.now().millisecondsSinceEpoch,
+      durationDays: days,
+    );
+    await MacerationWishlistService.setMacerationPlan(plan);
+    await _loadHistory();
+    if (mounted) {
+      setState(() {
+        _liveAnnouncement = isArabic
+            ? 'تم بدء مؤقت التعتيق لمدة $days يوماً.'
+            : 'Maceration timer started for $days days.';
+      });
+    }
+  }
+
+  Future<void> _clearMaceration(bool isArabic) async {
+    await MacerationWishlistService.removeMacerationPlan(widget.perfumeId);
+    await _loadHistory();
+    if (mounted) {
+      setState(() {
+        _liveAnnouncement = isArabic
+            ? 'تم إنهاء مؤقت التعتيق.'
+            : 'Maceration timer cleared.';
+      });
+    }
   }
 
   @override
@@ -134,7 +171,6 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
       ),
       body: Stack(
         children: [
-          // Ambient tinted backdrop glow (purely decorative)
           Positioned.fill(
             child: ExcludeSemantics(
               child: DecoratedBox(
@@ -247,7 +283,6 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                   ),
                 ),
 
-                // Live region feedback after logging wear or updating bottle
                 if (_liveAnnouncement != null) ...[
                   const SizedBox(height: 12),
                   Semantics(
@@ -285,7 +320,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                   ),
                 ],
 
-                // Low-stock alert banner + direct Restock/Decant CTA when remaining liquid < 15%
+                // Low-stock alert banner + direct Restock/Decant CTA
                 if (perfume.isLowStock) ...[
                   const SizedBox(height: 14),
                   Semantics(
@@ -466,6 +501,17 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // Maceration (Resting & Maturation) Tracker Card
+                _MacerationCard(
+                  plan: _macerationPlan,
+                  isArabic: strings.isArabic,
+                  onStartDays: (days) =>
+                      _startMaceration(days, strings.isArabic),
+                  onClear: () => _clearMaceration(strings.isArabic),
                 ),
 
                 const SizedBox(height: 20),
@@ -742,7 +788,6 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
         occasion: selectedOccasion,
       );
 
-      // Sync automatically to the Daily Wear Calendar
       await WearCalendarService.addEntry(
         WearLogEntry(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -800,5 +845,139 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
         Navigator.of(context).pop();
       }
     }
+  }
+}
+
+class _MacerationCard extends StatelessWidget {
+  const _MacerationCard({
+    required this.plan,
+    required this.isArabic,
+    required this.onStartDays,
+    required this.onClear,
+  });
+
+  final MacerationPlan? plan;
+  final bool isArabic;
+  final ValueChanged<int> onStartDays;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final active = plan;
+
+    return LiquidGlassCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.hourglass_bottom_rounded,
+                size: 20,
+                color: palette.accentText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    isArabic
+                        ? 'مؤقت التعتيق والراحة (Maceration)'
+                        : 'Maceration & Resting Timer',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: palette.accentText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+              ),
+              if (active != null)
+                IconButton(
+                  tooltip: isArabic ? 'إنهاء المؤقت' : 'Reset Timer',
+                  onPressed: onClear,
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: palette.secondaryText,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (active == null) ...[
+            Text(
+              isArabic
+                  ? 'تحتاج العطور الجديدة والشرقية إلى فترة راحة في مكان مظلم وبارد بعد الرش الأول ليتجانس السائل ويرتفع الثبات:'
+                  : 'Newly opened fragrances benefit from resting in a cool, dark spot after first sprays to deepen longevity:',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [21, 30, 45, 60].map((days) {
+                return ActionChip(
+                  avatar: Icon(
+                    Icons.play_arrow_rounded,
+                    size: 16,
+                    color: palette.accentText,
+                  ),
+                  label: Text(
+                    isArabic ? 'تعتيق $days يوم' : '$days Days',
+                  ),
+                  onPressed: () => onStartDays(days),
+                );
+              }).toList(growable: false),
+            ),
+          ] else ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: active.progress,
+                minHeight: 8,
+                backgroundColor: palette.secondaryText.withValues(alpha: 0.2),
+                color: active.isReady
+                    ? palette.successColor
+                    : palette.primaryAccent,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  active.isReady
+                      ? Icons.verified_rounded
+                      : Icons.schedule_rounded,
+                  size: 18,
+                  color: active.isReady
+                      ? palette.successColor
+                      : palette.accentText,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    active.isReady
+                        ? (isArabic
+                            ? 'اكتملت فترة التعتيق (${active.durationDays} يوماً) — العطر في ذروة نضجه وثباته!'
+                            : 'Maceration complete (${active.durationDays} days) — Peak maturation reached!')
+                        : (isArabic
+                            ? 'مضى ${active.elapsedDays} من ${active.durationDays} يوماً • متبقي ${active.remainingDays} يوماً للجاهزية'
+                            : 'Day ${active.elapsedDays} of ${active.durationDays} • ${active.remainingDays} days left'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: active.isReady
+                              ? palette.successColor
+                              : palette.primaryText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
