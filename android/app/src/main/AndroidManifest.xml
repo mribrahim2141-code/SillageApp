@@ -1,11 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- إذن الكاميرا لتشغيل ماسح الباركود -->
+    <!-- إذن الكاميرا لتشغيل ماسح الباركود وقارئ الملصقات -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- إذن الإنترنت لجلب بيانات الطقس الحقيقي من Open-Meteo -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="SILLAGE | سيّاج"
+        android:label="ATRA | عَطْرَا"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:supportsRtl="true">
