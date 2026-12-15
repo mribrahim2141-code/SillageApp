@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Stopper Cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10,2.5 H14 A1,1 0 0,1 15,3.5 V5 H9 V3.5 A1,1 0 0,1 10,2.5 Z" />
+
+    <!-- Bottle Neck -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.5,5 H13.5 V6.5 H10.5 Z" />
+
+    <!-- Flacon Silhouette with Cut-out Oud Drop -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M8,6.5 H16 L17.5,9 V19 A2.5,2.5 0 0,1 15,21.5 H9 A2.5,2.5 0 0,1 6.5,19 V9 Z M12,10.5 C12,10.5 14.5,13.8 14.5,15.6 A2.5,2.5 0 0,1 9.5,15.6 C9.5,13.8 12,10.5 12,10.5 Z" />
+
+    <!-- Sillage Sparkle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19,3 L19.6,4.4 L21,5 L19.6,5.6 L19,7 L18.4,5.6 L17,5 L18.4,4.4 Z" />
+</vector>
