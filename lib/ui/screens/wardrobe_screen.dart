@@ -11,7 +11,7 @@ import '../widgets/perfume_bottle_painter.dart';
 import '../widgets/wishlist_sheet.dart';
 import 'perfume_detail_screen.dart';
 
-/// Screen 1: Wardrobe (خزانتي) — 2-column Liquid Glass grid, One-Tap Quick Wear,
+/// Screen 1: Wardrobe (خزانتي) — ATRA (عَطْرَا) Liquid Glass grid, One-Tap Quick Wear,
 /// Wishlist trigger, family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
@@ -84,62 +84,11 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  strings.appTitle,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displaySmall
-                                      ?.copyWith(color: palette.accentText),
-                                ),
-                              ),
-                              Text(
-                                strings.wardrobeTitle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(color: palette.secondaryText),
-                              ),
-                            ],
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _openWishlist(context, controller),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: palette.accentText,
-                            side: BorderSide(
-                              color:
-                                  palette.primaryAccent.withValues(alpha: 0.6),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.bookmark_border_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            _wishlistCount > 0
-                                ? (strings.isArabic
-                                    ? 'الأمنيات ($_wishlistCount)'
-                                    : 'Wishlist ($_wishlistCount)')
-                                : (strings.isArabic ? 'الأمنيات' : 'Wishlist'),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
+                    // ATRA (عَطْرَا) Signature Editorial Header
+                    _AtraBrandHeader(
+                      isArabic: strings.isArabic,
+                      wishlistCount: _wishlistCount,
+                      onOpenWishlist: () => _openWishlist(context, controller),
                     ),
                     const SizedBox(height: 16),
 
@@ -158,7 +107,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                               label: strings.totalBottles,
                             ),
                           ),
-                          _VerticalGlassDivider(color: palette.specularBorderEnd),
+                          _VerticalGlassDivider(
+                            color: palette.specularBorderEnd,
+                          ),
                           Expanded(
                             child: _MetricTile(
                               icon: Icons.water_drop_outlined,
@@ -167,7 +118,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                               label: strings.totalRemainingMl,
                             ),
                           ),
-                          _VerticalGlassDivider(color: palette.specularBorderEnd),
+                          _VerticalGlassDivider(
+                            color: palette.specularBorderEnd,
+                          ),
                           Expanded(
                             child: _MetricTile(
                               icon: Icons.warning_amber_rounded,
@@ -391,6 +344,205 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
       );
     }
   }
+}
+
+class _AtraBrandHeader extends StatelessWidget {
+  const _AtraBrandHeader({
+    required this.isArabic,
+    required this.wishlistCount,
+    required this.onOpenWishlist,
+  });
+
+  final bool isArabic;
+  final int wishlistCount;
+  final VoidCallback onOpenWishlist;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                palette.primaryAccent.withValues(alpha: 0.28),
+                palette.primaryAccent.withValues(alpha: 0.08),
+              ],
+            ),
+            border: Border.all(
+              color: palette.primaryAccent.withValues(alpha: 0.65),
+              width: 1.2,
+            ),
+          ),
+          child: CustomPaint(
+            painter: _AtraEmblemPainter(accentColor: palette.accentText),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      isArabic ? 'عَطْرَا' : 'ATRA',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: palette.accentText,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: isArabic ? 0 : 2.2,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.primaryAccent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: palette.primaryAccent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      isArabic ? 'ATRA' : 'عَطْرَا',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: palette.accentText,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                isArabic
+                    ? 'خزانة العطور والعود الذكية'
+                    : 'Gulf Fragrance & Oud Wardrobe',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.secondaryText,
+                    ),
+              ),
+            ],
+          ),
+        ),
+        OutlinedButton.icon(
+          onPressed: onOpenWishlist,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: palette.accentText,
+            side: BorderSide(
+              color: palette.primaryAccent.withValues(alpha: 0.6),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          icon: const Icon(
+            Icons.bookmark_border_rounded,
+            size: 18,
+          ),
+          label: Text(
+            wishlistCount > 0
+                ? (isArabic ? 'الأمنيات ($wishlistCount)' : 'Wishlist ($wishlistCount)')
+                : (isArabic ? 'الأمنيات' : 'Wishlist'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AtraEmblemPainter extends CustomPainter {
+  const _AtraEmblemPainter({required this.accentColor});
+
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    final fill = Paint()
+      ..color = accentColor.withValues(alpha: 0.22)
+      ..style = PaintingStyle.fill;
+
+    final cx = size.width * 0.5;
+    // Cap
+    final capRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, size.height * 0.24),
+        width: size.width * 0.24,
+        height: size.height * 0.12,
+      ),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(capRect, fill);
+    canvas.drawRRect(capRect, stroke);
+
+    // Neck
+    canvas.drawLine(
+      Offset(cx, size.height * 0.30),
+      Offset(cx, size.height * 0.37),
+      stroke,
+    );
+
+    // Sculpted Flacon Body
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, size.height * 0.58),
+        width: size.width * 0.46,
+        height: size.height * 0.42,
+      ),
+      const Radius.circular(9),
+    );
+    canvas.drawRRect(bodyRect, fill);
+    canvas.drawRRect(bodyRect, stroke);
+
+    // Inner Oud Drop Spark
+    final dropPath = Path()
+      ..moveTo(cx, size.height * 0.46)
+      ..quadraticBezierTo(
+        cx + size.width * 0.11,
+        size.height * 0.59,
+        cx,
+        size.height * 0.68,
+      )
+      ..quadraticBezierTo(
+        cx - size.width * 0.11,
+        size.height * 0.59,
+        cx,
+        size.height * 0.46,
+      );
+    canvas.drawPath(dropPath, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AtraEmblemPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }
 
 class _OneTapQuickWearCard extends StatelessWidget {
