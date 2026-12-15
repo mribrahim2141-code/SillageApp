@@ -11,11 +11,13 @@ import '../widgets/perfume_bottle_painter.dart';
 import '../widgets/wishlist_sheet.dart';
 import 'gulf_climate_truth_screen.dart';
 import 'perfume_detail_screen.dart';
+import 'privacy_vault_screen.dart';
 import 'wallet_guard_screen.dart';
 
 /// Screen 1: Wardrobe (خزانتي) — ATRA (عَطْرَا) Liquid Glass grid,
 /// Smart Wallet Protection ("هل أشتريه؟"), Gulf Climate Truth ("أجواء الخليج"),
-/// One-Tap Quick Wear, Wishlist & Gift Guide trigger, family filters & add modal.
+/// One-Tap Quick Wear, Wishlist & Gift Guide, Encrypted Privacy Vault,
+/// family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
 
@@ -53,6 +55,15 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     SillageController controller,
   ) async {
     await WishlistSheet.show(context, controller: controller);
+    await _refreshWishlistCount();
+  }
+
+  Future<void> _openPrivacyVault(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const PrivacyVaultScreen(),
+      ),
+    );
     await _refreshWishlistCount();
   }
 
@@ -104,11 +115,12 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ATRA (عَطْرَا) Signature Editorial Header
+                    // ATRA (عَطْرَا) Signature Editorial Header + Vault & Wishlist
                     _AtraBrandHeader(
                       isArabic: strings.isArabic,
                       wishlistCount: _wishlistCount,
                       onOpenWishlist: () => _openWishlist(context, controller),
+                      onOpenPrivacyVault: () => _openPrivacyVault(context),
                     ),
                     const SizedBox(height: 16),
 
@@ -484,11 +496,13 @@ class _AtraBrandHeader extends StatelessWidget {
     required this.isArabic,
     required this.wishlistCount,
     required this.onOpenWishlist,
+    required this.onOpenPrivacyVault,
   });
 
   final bool isArabic;
   final int wishlistCount;
   final VoidCallback onOpenWishlist;
+  final VoidCallback onOpenPrivacyVault;
 
   @override
   Widget build(BuildContext context) {
@@ -496,10 +510,10 @@ class _AtraBrandHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 48,
-          height: 48,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(15),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -517,7 +531,7 @@ class _AtraBrandHeader extends StatelessWidget {
             painter: _AtraEmblemPainter(accentColor: palette.accentText),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,14 +547,14 @@ class _AtraBrandHeader extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             color: palette.accentText,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: isArabic ? 0 : 2.2,
+                            letterSpacing: isArabic ? 0 : 2.0,
                           ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 7,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
@@ -555,7 +569,7 @@ class _AtraBrandHeader extends StatelessWidget {
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: palette.accentText,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
+                            letterSpacing: 1.0,
                           ),
                     ),
                   ),
@@ -575,6 +589,18 @@ class _AtraBrandHeader extends StatelessWidget {
             ],
           ),
         ),
+        IconButton.outlined(
+          tooltip: isArabic ? 'النسخ المشفر والخصوصية' : 'Encrypted Privacy Vault',
+          onPressed: onOpenPrivacyVault,
+          style: IconButton.styleFrom(
+            foregroundColor: palette.accentText,
+            side: BorderSide(
+              color: palette.primaryAccent.withValues(alpha: 0.55),
+            ),
+          ),
+          icon: const Icon(Icons.lock_outline_rounded, size: 19),
+        ),
+        const SizedBox(width: 6),
         OutlinedButton.icon(
           onPressed: onOpenWishlist,
           style: OutlinedButton.styleFrom(
@@ -583,7 +609,7 @@ class _AtraBrandHeader extends StatelessWidget {
               color: palette.primaryAccent.withValues(alpha: 0.6),
             ),
             padding: const EdgeInsets.symmetric(
-              horizontal: 12,
+              horizontal: 10,
               vertical: 10,
             ),
             shape: RoundedRectangleBorder(
@@ -591,16 +617,14 @@ class _AtraBrandHeader extends StatelessWidget {
             ),
           ),
           icon: const Icon(
-            Icons.bookmark_border_rounded,
-            size: 18,
+            Icons.card_giftcard_rounded,
+            size: 17,
           ),
           label: Text(
             wishlistCount > 0
-                ? (isArabic
-                    ? 'الأمنيات ($wishlistCount)'
-                    : 'Wishlist ($wishlistCount)')
-                : (isArabic ? 'الأمنيات' : 'Wishlist'),
-            style: const TextStyle(fontWeight: FontWeight.w700),
+                ? (isArabic ? 'الهدايا ($wishlistCount)' : 'Gifts ($wishlistCount)')
+                : (isArabic ? 'الهدايا' : 'Gifts'),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
           ),
         ),
       ],
