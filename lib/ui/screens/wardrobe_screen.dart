@@ -10,8 +10,10 @@ import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import '../widgets/wishlist_sheet.dart';
 import 'perfume_detail_screen.dart';
+import 'wallet_guard_screen.dart';
 
-/// Screen 1: Wardrobe (خزانتي) — ATRA (عَطْرَا) Liquid Glass grid, One-Tap Quick Wear,
+/// Screen 1: Wardrobe (خزانتي) — ATRA (عَطْرَا) Liquid Glass grid,
+/// Smart Wallet Protection ("هل أشتريه؟"), One-Tap Quick Wear,
 /// Wishlist trigger, family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
@@ -50,6 +52,15 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     SillageController controller,
   ) async {
     await WishlistSheet.show(context, controller: controller);
+    await _refreshWishlistCount();
+  }
+
+  Future<void> _openWalletGuard(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const WalletGuardScreen(),
+      ),
+    );
     await _refreshWishlistCount();
   }
 
@@ -128,6 +139,72 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                               label: strings.lowStockCount,
                               highlightWarning: controller.lowStockCount > 0,
                             ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Core Value #1: Smart Wallet Protection ("هل أشتريه؟") Quick Access Card
+                    LiquidGlassCard(
+                      ambientColor: palette.primaryAccent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      onTap: () => _openWalletGuard(context),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: palette.primaryAccent.withValues(alpha: 0.18),
+                              border: Border.all(
+                                color: palette.primaryAccent.withValues(alpha: 0.65),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.shield_outlined,
+                              color: palette.accentText,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.isArabic
+                                      ? 'هل أشتريه؟ • حماية المحفظة'
+                                      : 'Should I Buy It? • Wallet Guard',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(
+                                        color: palette.accentText,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                                Text(
+                                  strings.isArabic
+                                      ? 'افحص تشابه العطر مع خزانتك قبل الدفع'
+                                      : 'Check overlap with your wardrobe before buying',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            strings.isArabic
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: palette.accentText,
                           ),
                         ],
                       ),
@@ -463,7 +540,9 @@ class _AtraBrandHeader extends StatelessWidget {
           ),
           label: Text(
             wishlistCount > 0
-                ? (isArabic ? 'الأمنيات ($wishlistCount)' : 'Wishlist ($wishlistCount)')
+                ? (isArabic
+                    ? 'الأمنيات ($wishlistCount)'
+                    : 'Wishlist ($wishlistCount)')
                 : (isArabic ? 'الأمنيات' : 'Wishlist'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
@@ -491,7 +570,6 @@ class _AtraEmblemPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     final cx = size.width * 0.5;
-    // Cap
     final capRect = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(cx, size.height * 0.24),
@@ -503,14 +581,12 @@ class _AtraEmblemPainter extends CustomPainter {
     canvas.drawRRect(capRect, fill);
     canvas.drawRRect(capRect, stroke);
 
-    // Neck
     canvas.drawLine(
       Offset(cx, size.height * 0.30),
       Offset(cx, size.height * 0.37),
       stroke,
     );
 
-    // Sculpted Flacon Body
     final bodyRect = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(cx, size.height * 0.58),
@@ -522,7 +598,6 @@ class _AtraEmblemPainter extends CustomPainter {
     canvas.drawRRect(bodyRect, fill);
     canvas.drawRRect(bodyRect, stroke);
 
-    // Inner Oud Drop Spark
     final dropPath = Path()
       ..moveTo(cx, size.height * 0.46)
       ..quadraticBezierTo(
