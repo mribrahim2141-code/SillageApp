@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep Obsidian Noir Base -->
+    <path
+        android:fillColor="#0B0A0E"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+
+    <!-- Subtle Golden Ambient Halo -->
+    <path
+        android:fillColor="#18D9B24C"
+        android:pathData="M54,14 A40,40 0 1,1 53.99,14 Z" />
+
+    <path
+        android:fillColor="#22D9B24C"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
+</vector>
