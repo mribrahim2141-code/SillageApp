@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Crystal Stopper Cap -->
+    <path
+        android:fillColor="#EAD07A"
+        android:pathData="M48,27 H60 A2,2 0 0,1 62,29 V33 A2,2 0 0,1 60,35 H48 A2,2 0 0,1 46,33 V29 A2,2 0 0,1 48,27 Z" />
+
+    <!-- Golden Collar Neck -->
+    <path
+        android:fillColor="#B8864B"
+        android:pathData="M50,35 H58 V39 H50 Z" />
+
+    <!-- Sculpted Perfume Flacon Outer Frame -->
+    <path
+        android:fillColor="#26D9B24C"
+        android:strokeColor="#D9B24C"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M43,39 H65 L69,45 V73 A6,6 0 0,1 63,79 H45 A6,6 0 0,1 39,73 V45 Z" />
+
+    <!-- Inner Specular Glass Rim -->
+    <path
+        android:strokeColor="#66EAD07A"
+        android:strokeWidth="1.0"
+        android:pathData="M44.5,43.5 H63.5 L65.5,46.5 V72 A3,3 0 0,1 62.5,75 H45.5 A3,3 0 0,1 42.5,72 V46.5 Z" />
+
+    <!-- Central Golden Oud Drop -->
+    <path
+        android:fillColor="#EAD07A"
+        android:pathData="M54,50.5 C54,50.5 60.5,58.8 60.5,63.5 A6.5,6.5 0 0,1 47.5,63.5 C47.5,58.8 54,50.5 54,50.5 Z" />
+
+    <!-- Sillage Sparkle Top-Right -->
+    <path
+        android:fillColor="#EAD07A"
+        android:pathData="M74,33.5 L75.2,36.3 L78,37 L75.2,37.7 L74,40.5 L72.8,37.7 L70,37 L72.8,36.3 Z" />
+
+    <!-- Sillage Sparkle Mid-Left -->
+    <path
+        android:fillColor="#D9B24C"
+        android:pathData="M33,40 L33.9,42.1 L36,42.7 L33.9,43.3 L33,45.4 L32.1,43.3 L30,42.7 L32.1,42.1 Z" />
+</vector>
