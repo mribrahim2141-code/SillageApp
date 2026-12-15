@@ -240,7 +240,7 @@ class SillageRepositoryImpl implements SillageRepository {
     final logs = await getAllWearLogs();
 
     final payload = {
-      'app': 'SILLAGE (سيّاج)',
+      'app': 'عَطْرَا (ATRA)',
       'schemaVersion': SillageDatabase.dbVersion,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'summary': {
