@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Custom ThemeExtension carrying SILLAGE's "Liquid Glass Luxury" visual tokens.
+/// Custom ThemeExtension carrying ATRA's (عَطْرَا) "Liquid Glass Luxury" visual tokens.
 @immutable
 class SillagePalette extends ThemeExtension<SillagePalette> {
   const SillagePalette({
@@ -45,44 +45,44 @@ class SillagePalette extends ThemeExtension<SillagePalette> {
   final Color successColor;
   final Color chipSurface;
 
-  /// Obsidian Noir (Dark Glass - Default)
+  /// Obsidian Oud Noir (Dark Glass - Default for ATRA)
   static SillagePalette obsidianNoir = SillagePalette(
     isDark: true,
-    background: const Color(0xFF0A0A0D),
-    backgroundElevated: const Color(0xFF14141A),
+    background: const Color(0xFF0B0A0E),
+    backgroundElevated: const Color(0xFF15131A),
     glassSurface: Colors.white.withValues(alpha: 0.07),
     glassSurfaceStrong: Colors.white.withValues(alpha: 0.12),
-    specularBorderStart: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+    specularBorderStart: const Color(0xFFD9B24C).withValues(alpha: 0.28),
     specularBorderEnd: Colors.white.withValues(alpha: 0.10),
-    primaryAccent: const Color(0xFFD4AF37),
-    accentText: const Color(0xFFE5C55C),
-    accentButtonFill: const Color(0xFFD4AF37),
-    onAccentButton: const Color(0xFF0A0A0D),
-    primaryText: const Color(0xFFF5F2EB),
-    secondaryText: const Color(0xFFA39E93),
+    primaryAccent: const Color(0xFFD9B24C),
+    accentText: const Color(0xFFEAD07A),
+    accentButtonFill: const Color(0xFFD9B24C),
+    onAccentButton: const Color(0xFF0B0A0E),
+    primaryText: const Color(0xFFF6F3EC),
+    secondaryText: const Color(0xFFA8A196),
     warningColor: const Color(0xFFF28B82),
     successColor: const Color(0xFF6DD58C),
     chipSurface: Colors.white.withValues(alpha: 0.09),
   );
 
-  /// Alabaster Silk (Light Glass)
+  /// Alabaster Pearl Silk (Light Glass for ATRA)
   static SillagePalette alabasterSilk = SillagePalette(
     isDark: false,
-    background: const Color(0xFFF6F4EF),
-    backgroundElevated: const Color(0xFFEDE9E0),
-    glassSurface: Colors.white.withValues(alpha: 0.68),
-    glassSurfaceStrong: Colors.white.withValues(alpha: 0.86),
-    specularBorderStart: const Color(0x4DB49146),
-    specularBorderEnd: const Color(0x33B49146),
-    primaryAccent: const Color(0xFF9E7B23),
-    accentText: const Color(0xFF735711),
-    accentButtonFill: const Color(0xFF785B12),
+    background: const Color(0xFFF7F4EE),
+    backgroundElevated: const Color(0xFFEDE7DC),
+    glassSurface: Colors.white.withValues(alpha: 0.72),
+    glassSurfaceStrong: Colors.white.withValues(alpha: 0.88),
+    specularBorderStart: const Color(0x52B48E3E),
+    specularBorderEnd: const Color(0x33B48E3E),
+    primaryAccent: const Color(0xFF966E1E),
+    accentText: const Color(0xFF6E4F0E),
+    accentButtonFill: const Color(0xFF755510),
     onAccentButton: const Color(0xFFFFFFFF),
-    primaryText: const Color(0xFF1C1A17),
-    secondaryText: const Color(0xFF6E685F),
+    primaryText: const Color(0xFF1D1A16),
+    secondaryText: const Color(0xFF6C655B),
     warningColor: const Color(0xFFB3261E),
     successColor: const Color(0xFF1B6E3A),
-    chipSurface: const Color(0x149E7B23),
+    chipSurface: const Color(0x16966E1E),
   );
 
   @override
@@ -178,7 +178,7 @@ class SillageTheme {
       secondary: palette.primaryAccent,
       onSecondary: palette.onAccentButton,
       error: palette.warningColor,
-      onError: isDark ? const Color(0xFF0A0A0D) : Colors.white,
+      onError: isDark ? const Color(0xFF0B0A0E) : Colors.white,
       surface: palette.backgroundElevated,
       onSurface: palette.primaryText,
       surfaceContainerHighest: palette.glassSurfaceStrong,
@@ -276,9 +276,9 @@ class SillageTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor:
-            isDark ? const Color(0xFF1F1E26) : const Color(0xFF1C1A17),
+            isDark ? const Color(0xFF1F1E26) : const Color(0xFF1D1A16),
         contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: const Color(0xFFF5F2EB),
+          color: const Color(0xFFF6F3EC),
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -351,10 +351,10 @@ class SillageTheme {
     }
 
     return TextTheme(
-      displaySmall: displayStyle(size: 32, weight: FontWeight.w700, letterSpacing: 1.2),
-      headlineMedium: displayStyle(size: 26, weight: FontWeight.w700, letterSpacing: 0.6),
-      headlineSmall: displayStyle(size: 22, weight: FontWeight.w700, letterSpacing: 0.4),
-      titleLarge: displayStyle(size: 20, weight: FontWeight.w700, letterSpacing: 0.2),
+      displaySmall: displayStyle(size: 32, weight: FontWeight.w700, letterSpacing: 1.4),
+      headlineMedium: displayStyle(size: 26, weight: FontWeight.w700, letterSpacing: 0.8),
+      headlineSmall: displayStyle(size: 22, weight: FontWeight.w700, letterSpacing: 0.5),
+      titleLarge: displayStyle(size: 20, weight: FontWeight.w700, letterSpacing: 0.3),
       titleMedium: bodyStyle(size: 16, weight: FontWeight.w600),
       titleSmall: bodyStyle(size: 14, weight: FontWeight.w600),
       bodyLarge: bodyStyle(size: 15, weight: FontWeight.w400),
