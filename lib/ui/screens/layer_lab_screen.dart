@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/perfume.dart';
+import '../../domain/services/layering_safety_guard.dart';
 import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -12,8 +13,8 @@ import '../widgets/olfactory_pyramid.dart';
 import '../widgets/perfume_bottle_painter.dart';
 
 /// Screen 2: Layer Lab (مختبر الدمج) — Dual glass selector slots, Smart Auto-Match,
-/// live animated compatibility gauge, one-tap wear check-in, missing-note discovery,
-/// share cards & saved recipes.
+/// live animated compatibility gauge, ATRA Social Safety Guard (Value #2),
+/// one-tap wear check-in, missing-note discovery, share cards & saved recipes.
 class LayerLabScreen extends StatefulWidget {
   const LayerLabScreen({super.key});
 
@@ -24,6 +25,8 @@ class LayerLabScreen extends StatefulWidget {
 class _LayerLabScreenState extends State<LayerLabScreen> {
   String? _statusAnnouncement;
   bool _isLoggingWear = false;
+  SocialVenue _selectedVenue = SocialVenue.majlis;
+  bool _withBakhoor = false;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +37,21 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
     final first = controller.labFirstPerfume;
     final second = controller.labSecondPerfume;
     final result = controller.currentLayeringResult;
+
+    final safetyReport = result == null
+        ? null
+        : LayeringSafetyGuard.evaluate(
+            basePerfume: result.basePerfume,
+            topPerfume: result.topPerfume,
+            compatibilityScore: result.score,
+            baseRecommendedSprays: result.recommendedBaseSprays,
+            topRecommendedSprays: result.recommendedTopSprays,
+            bridgeNotes: result.bridgeNotes,
+            venue: _selectedVenue,
+            tempC: controller.tempC,
+            humidityPct: controller.humidityPct,
+            withBakhoor: _withBakhoor,
+          );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -215,6 +233,23 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
             ),
           )
         else ...[
+          // Core Value #2: Risk-Free Layering & Social Presence Safety Guard
+          if (safetyReport != null) ...[
+            _SocialSafetyGuardCard(
+              report: safetyReport,
+              selectedVenue: _selectedVenue,
+              withBakhoor: _withBakhoor,
+              isArabic: strings.isArabic,
+              baseIsOil: result.basePerfume.concentration.isOil,
+              topIsOil: result.topPerfume.concentration.isOil,
+              baseName: result.basePerfume.localizedName(strings.isArabic),
+              topName: result.topPerfume.localizedName(strings.isArabic),
+              onVenueChanged: (v) => setState(() => _selectedVenue = v),
+              onBakhoorChanged: (v) => setState(() => _withBakhoor = v),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           // Live Compatibility Gauge + Anchor/Lift Ordering Card
           LiquidGlassCard(
             ambientColor: Color(result.basePerfume.liquidColorHex),
@@ -236,7 +271,7 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // Anchor vs. Lift Order Steps
+                // Anchor vs. Lift Order Steps (calibrated by Safety Guard)
                 Row(
                   children: [
                     Expanded(
@@ -246,7 +281,8 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                         perfumeName:
                             result.basePerfume.localizedName(strings.isArabic),
                         sprayText: _formatSprayBadge(
-                          result.recommendedBaseSprays,
+                          safetyReport?.safeBaseSprays ??
+                              result.recommendedBaseSprays,
                           result.basePerfume.concentration.isOil,
                           strings.isArabic,
                         ),
@@ -268,7 +304,8 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                         perfumeName:
                             result.topPerfume.localizedName(strings.isArabic),
                         sprayText: _formatSprayBadge(
-                          result.recommendedTopSprays,
+                          safetyReport?.safeTopSprays ??
+                              result.recommendedTopSprays,
                           result.topPerfume.concentration.isOil,
                           strings.isArabic,
                         ),
@@ -374,19 +411,23 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                   onPressed: _isLoggingWear
                       ? null
                       : () async {
+                          final baseCount = safetyReport?.safeBaseSprays ??
+                              result.recommendedBaseSprays;
+                          final topCount = safetyReport?.safeTopSprays ??
+                              result.recommendedTopSprays;
                           setState(() => _isLoggingWear = true);
                           await controller.quickLogBlendWear(
                             basePerfume: result.basePerfume,
                             topPerfume: result.topPerfume,
-                            baseSprays: result.recommendedBaseSprays,
-                            topSprays: result.recommendedTopSprays,
+                            baseSprays: baseCount,
+                            topSprays: topCount,
                           );
                           if (mounted) {
                             setState(() {
                               _isLoggingWear = false;
                               _statusAnnouncement = strings.isArabic
-                                  ? 'تم تسجيل الخلطة في التقويم وخصم (${result.recommendedBaseSprays} + ${result.recommendedTopSprays}) رشات من المخزون.'
-                                  : 'Blend logged to Wear Calendar & deducted (${result.recommendedBaseSprays} + ${result.recommendedTopSprays}) sprays.';
+                                  ? 'تم تسجيل الخلطة في التقويم وخصم ($baseCount + $topCount) رشات من المخزون.'
+                                  : 'Blend logged to Wear Calendar & deducted ($baseCount + $topCount) sprays.';
                             });
                           }
                         },
@@ -424,12 +465,14 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                         onPressed: () {
                           final isAr = strings.isArabic;
                           final baseSprayText = _formatSprayBadge(
-                            result.recommendedBaseSprays,
+                            safetyReport?.safeBaseSprays ??
+                                result.recommendedBaseSprays,
                             result.basePerfume.concentration.isOil,
                             isAr,
                           );
                           final topSprayText = _formatSprayBadge(
-                            result.recommendedTopSprays,
+                            safetyReport?.safeTopSprays ??
+                                result.recommendedTopSprays,
                             result.topPerfume.concentration.isOil,
                             isAr,
                           );
@@ -446,7 +489,7 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                           BlendShareSheet.show(
                             context,
                             isArabic: isAr,
-                            badgeText: isAr ? 'توليفة سيّاج' : 'SILLAGE Blend',
+                            badgeText: isAr ? 'توليفة عَطْرَا' : 'ATRA Blend',
                             blendTitle:
                                 '${result.basePerfume.localizedName(isAr)} + ${result.topPerfume.localizedName(isAr)}',
                             subtitle:
@@ -557,8 +600,7 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
               child: LiquidGlassCard(
                 ambientColor: Color(base.liquidColorHex),
                 onTap: () => controller.openPairInLab(base.id!, top.id!),
-                semanticLabel:
-                    '$title — ${recipe.compatibilityScore}%',
+                semanticLabel: '$title — ${recipe.compatibilityScore}%',
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
@@ -646,7 +688,7 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
                         BlendShareSheet.show(
                           context,
                           isArabic: isAr,
-                          badgeText: isAr ? 'وصفة محفوظة' : 'Saved Recipe',
+                          badgeText: isAr ? 'وصفة عَطْرَا' : 'ATRA Recipe',
                           blendTitle: title,
                           subtitle:
                               '★ ${recipe.userRating.toStringAsFixed(1)} • ${recipe.longevityHours}${strings.hoursShort} • ${recipe.weatherTag}',
@@ -887,6 +929,198 @@ class _LayerLabScreenState extends State<LayerLabScreen> {
   }
 }
 
+class _SocialSafetyGuardCard extends StatelessWidget {
+  const _SocialSafetyGuardCard({
+    required this.report,
+    required this.selectedVenue,
+    required this.withBakhoor,
+    required this.isArabic,
+    required this.baseIsOil,
+    required this.topIsOil,
+    required this.baseName,
+    required this.topName,
+    required this.onVenueChanged,
+    required this.onBakhoorChanged,
+  });
+
+  final LayeringSafetyReport report;
+  final SocialVenue selectedVenue;
+  final bool withBakhoor;
+  final bool isArabic;
+  final bool baseIsOil;
+  final bool topIsOil;
+  final String baseName;
+  final String topName;
+  final ValueChanged<SocialVenue> onVenueChanged;
+  final ValueChanged<bool> onBakhoorChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final Color statusColor;
+    final IconData statusIcon;
+
+    switch (report.status) {
+      case LayerSafetyStatus.safeGreen:
+        statusColor = palette.successColor;
+        statusIcon = Icons.verified_user_outlined;
+      case LayerSafetyStatus.cautionAmber:
+        statusColor = palette.primaryAccent;
+        statusIcon = Icons.gpp_maybe_outlined;
+      case LayerSafetyStatus.clashRed:
+        statusColor = palette.warningColor;
+        statusIcon = Icons.gpp_bad_outlined;
+    }
+
+    final warnings = isArabic ? report.warningsAr : report.warningsEn;
+    final steps = isArabic ? report.ritualStepsAr : report.ritualStepsEn;
+
+    return LiquidGlassCard(
+      ambientColor: statusColor,
+      isHighlighted: true,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(statusIcon, color: statusColor, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isArabic
+                      ? 'صمام الأمان للحضور الاجتماعي'
+                      : 'Social Presence Safety Guard',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              FilterChip(
+                avatar: Icon(
+                  Icons.local_fire_department_outlined,
+                  size: 15,
+                  color: withBakhoor ? palette.accentText : palette.secondaryText,
+                ),
+                label: Text(
+                  isArabic ? 'مع بخور' : '+ Bakhoor',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                selected: withBakhoor,
+                onSelected: onBakhoorChanged,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Social Venue Selector Chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: SocialVenue.values.map((venue) {
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(
+                    label: Text(venue.localizedLabel(isArabic)),
+                    selected: selectedVenue == venue,
+                    onSelected: (_) => onVenueChanged(venue),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Verdict Banner
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: statusColor.withValues(alpha: 0.55)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic ? report.headlineAr : report.headlineEn,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isArabic
+                      ? 'نطاق الفوحان المتوقع: ${report.sillageRadiusAr}'
+                      : 'Expected Sillage Radius: ${report.sillageRadiusEn}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.primaryText,
+                      ),
+                ),
+              ],
+            ),
+          ),
+
+          if (warnings.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ...warnings.map(
+              (w) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        w,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: palette.primaryText,
+                              height: 1.4,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 10),
+          Text(
+            isArabic
+                ? 'خطوات التطيّب الآمن لهذا المكان:'
+                : 'Risk-Free Application Steps for This Venue:',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: palette.accentText,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: 6),
+          ...steps.map(
+            (step) => Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                step,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      height: 1.45,
+                    ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BridgeCandidate {
   const _BridgeCandidate({
     required this.noteEn,
@@ -1007,8 +1241,7 @@ class _MissingNoteDiscoveryCardState extends State<_MissingNoteDiscoveryCard> {
           ? matchedBottles
           : widget.perfumes.take(2).toList(growable: false);
 
-      final compatibility =
-          (88 + (effectiveMatches.length * 2)).clamp(88, 97);
+      final compatibility = (88 + (effectiveMatches.length * 2)).clamp(88, 97);
 
       return (
         candidate: candidate,
@@ -1106,8 +1339,8 @@ class _MissingNoteDiscoveryCardState extends State<_MissingNoteDiscoveryCard> {
               final decantPerfume = Perfume(
                 nameEn: current.candidate.decantNameEn,
                 nameAr: current.candidate.decantNameAr,
-                brandEn: 'SILLAGE Discovery Decant',
-                brandAr: 'تقسيمات اكتشاف سيّاج',
+                brandEn: 'ATRA Discovery Decant',
+                brandAr: 'تقسيمات اكتشاف عَطْرَا',
                 concentration: template.concentration,
                 family: template.family,
                 topNotes: [current.candidate.noteEn],
@@ -1163,8 +1396,7 @@ class _BottleSelectorSlot extends StatelessWidget {
     final selected = perfume;
 
     return LiquidGlassCard(
-      ambientColor:
-          selected != null ? Color(selected.liquidColorHex) : null,
+      ambientColor: selected != null ? Color(selected.liquidColorHex) : null,
       padding: const EdgeInsets.all(14),
       onTap: onTap,
       semanticLabel: selected != null
