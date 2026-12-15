@@ -5,6 +5,7 @@ import '../../data/services/wear_calendar_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../../domain/entities/wear_log.dart';
+import '../../domain/services/gulf_climate_truth_engine.dart';
 import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -17,10 +18,10 @@ import 'wear_calendar_screen.dart';
 
 /// Full fragrance inspection screen featuring:
 /// - Edit & volume calibration modal sheet
+/// - Hyper-Local Gulf Climate Truth card (Jeddah, Riyadh, Dammam, Dubai, Winter)
 /// - Maceration (Resting & Maturation) countdown timer
 /// - Animated interactive Olfactory Pyramid (Top / Heart / Base)
 /// - Smart Bottle Tracker with 1..10 sprays wear logging (0.1 ml per spray)
-/// - Automatic sync with Daily Wear Calendar
 /// - Low-stock alert banner & Decant/Restock concierge trigger
 class PerfumeDetailScreen extends StatefulWidget {
   const PerfumeDetailScreen({
@@ -38,6 +39,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
   List<WearLog> _history = const [];
   MacerationPlan? _macerationPlan;
   String? _liveAnnouncement;
+  String _selectedGulfCityId = 'jeddah';
 
   @override
   void didChangeDependencies() {
@@ -113,6 +115,11 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
     final liquidColor = Color(perfume.liquidColorHex);
     final name = perfume.localizedName(strings.isArabic);
     final brand = perfume.localizedBrand(strings.isArabic);
+    final activeCity = GulfCityProfile.byId(_selectedGulfCityId);
+    final gulfTruth = GulfClimateTruthEngine.evaluate(
+      perfume: perfume,
+      city: activeCity,
+    );
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -204,8 +211,7 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
                         concentration: perfume.concentration,
                         width: 84,
                         height: 124,
-                        semanticLabel:
-                            '$name — ${perfume.remainingPercent}%',
+                        semanticLabel: '$name — ${perfume.remainingPercent}%',
                       ),
                       const SizedBox(width: 18),
                       Expanded(
@@ -505,10 +511,21 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
 
                 const SizedBox(height: 18),
 
+                // Core Value #4: Hyper-Local Gulf Climate Truth Card
+                _GulfClimateTruthMiniCard(
+                  truth: gulfTruth,
+                  selectedCityId: _selectedGulfCityId,
+                  isArabic: strings.isArabic,
+                  onSelectCity: (id) => setState(() => _selectedGulfCityId = id),
+                ),
+
+                const SizedBox(height: 18),
+
                 // Maceration (Resting & Maturation) Tracker Card
                 _MacerationCard(
                   plan: _macerationPlan,
                   isArabic: strings.isArabic,
+                  suggestMaceration: gulfTruth.benefitsFromMaceration,
                   onStartDays: (days) =>
                       _startMaceration(days, strings.isArabic),
                   onClear: () => _clearMaceration(strings.isArabic),
@@ -848,16 +865,197 @@ class _PerfumeDetailScreenState extends State<PerfumeDetailScreen> {
   }
 }
 
+class _GulfClimateTruthMiniCard extends StatelessWidget {
+  const _GulfClimateTruthMiniCard({
+    required this.truth,
+    required this.selectedCityId,
+    required this.isArabic,
+    required this.onSelectCity,
+  });
+
+  final GulfBottleTruth truth;
+  final String selectedCityId;
+  final bool isArabic;
+  final ValueChanged<String> onSelectCity;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SillageTheme.paletteOf(context);
+    final Color fitColor;
+    switch (truth.fit) {
+      case GulfClimateFit.ideal:
+        fitColor = palette.successColor;
+      case GulfClimateFit.manageable:
+        fitColor = palette.primaryAccent;
+      case GulfClimateFit.heatTrap:
+        fitColor = palette.warningColor;
+    }
+
+    return LiquidGlassCard(
+      ambientColor: fitColor,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.wb_sunny_outlined,
+                size: 20,
+                color: palette.accentText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    isArabic
+                        ? 'أداؤه الحقيقي في أجواء الخليج'
+                        : 'True Gulf Climate Performance',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: palette.accentText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: fitColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: fitColor),
+                ),
+                child: Text(
+                  '${truth.fitScore}%',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: fitColor,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: GulfCityProfile.presets.map((city) {
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    label: Text(city.localizedName(isArabic)),
+                    selected: selectedCityId == city.id,
+                    onSelected: (_) => onSelectCity(city.id),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: palette.glassSurfaceStrong,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.specularBorderEnd),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        isArabic ? 'التقييم الأوروبي' : 'Euro Rating',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      Text(
+                        isArabic
+                            ? '${truth.europeanRatedHours} س'
+                            : '${truth.europeanRatedHours}h',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: palette.secondaryText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        isArabic ? 'ثبات البشرة' : 'Gulf Skin',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      Text(
+                        isArabic
+                            ? '${truth.gulfSkinHours} س'
+                            : '${truth.gulfSkinHours}h',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: fitColor,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        isArabic ? 'ثبات الملابس' : 'On Fabric',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      Text(
+                        isArabic
+                            ? '${truth.gulfFabricHours} س'
+                            : '${truth.gulfFabricHours}h',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: palette.accentText,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isArabic ? truth.realitySummaryAr : truth.realitySummaryEn,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: palette.primaryText,
+                  height: 1.5,
+                ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isArabic ? '💡 ${truth.proTipAr}' : '💡 ${truth.proTipEn}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: palette.accentText,
+                  height: 1.45,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MacerationCard extends StatelessWidget {
   const _MacerationCard({
     required this.plan,
     required this.isArabic,
+    required this.suggestMaceration,
     required this.onStartDays,
     required this.onClear,
   });
 
   final MacerationPlan? plan;
   final bool isArabic;
+  final bool suggestMaceration;
   final ValueChanged<int> onStartDays;
   final VoidCallback onClear;
 
@@ -908,9 +1106,13 @@ class _MacerationCard extends StatelessWidget {
           const SizedBox(height: 8),
           if (active == null) ...[
             Text(
-              isArabic
-                  ? 'تحتاج العطور الجديدة والشرقية إلى فترة راحة في مكان مظلم وبارد بعد الرش الأول ليتجانس السائل ويرتفع الثبات:'
-                  : 'Newly opened fragrances benefit from resting in a cool, dark spot after first sprays to deepen longevity:',
+              suggestMaceration
+                  ? (isArabic
+                      ? 'يُوصى بشدة بتعتيق هذا العطر (30–45 يوماً) في مكان بارد ومظلم بعد أول 5 رشات ليرتفع ثباته في أجواء الخليج:'
+                      : 'Strongly recommended to rest this heavy/extrait bottle (30–45 days) in a cool dark spot after initial sprays for stronger Gulf hold:')
+                  : (isArabic
+                      ? 'تحتاج العطور الجديدة إلى فترة راحة في مكان مظلم وبارد بعد الرش الأول ليتجانس السائل ويرتفع الثبات:'
+                      : 'Newly opened fragrances benefit from resting in a cool, dark spot after first sprays to deepen longevity:'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
