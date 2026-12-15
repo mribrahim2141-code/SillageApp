@@ -7,7 +7,7 @@ import '../theme/sillage_theme.dart';
 import 'liquid_glass_card.dart';
 import 'perfume_bottle_painter.dart';
 
-/// Commercial Decant & Full-Bottle Restock Concierge Sheet.
+/// Commercial Decant & Full-Bottle Restock Concierge Sheet for ATRA (عَطْرَا).
 class DecantRestockSheet extends StatefulWidget {
   final Perfume perfume;
   final bool isArabic;
@@ -154,8 +154,8 @@ class _DecantRestockSheetState extends State<DecantRestockSheet> {
     final buffer = StringBuffer();
     buffer.writeln(
       isAr
-          ? '🛍️ طلب توفير عطر عبر تطبيق سيّاج | SILLAGE'
-          : '🛍️ Fragrance Order Request via SILLAGE | سيّاج',
+          ? '🛍️ طلب توفير عطر عبر تطبيق عَطْرَا | ATRA'
+          : '🛍️ Fragrance Order Request via ATRA | عَطْرَا',
     );
     buffer.writeln('━━━━━━━━━━━━━━━━━━');
     buffer.writeln(
