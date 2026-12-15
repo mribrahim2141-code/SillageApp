@@ -9,12 +9,13 @@ import '../widgets/add_perfume_sheet.dart';
 import '../widgets/liquid_glass_card.dart';
 import '../widgets/perfume_bottle_painter.dart';
 import '../widgets/wishlist_sheet.dart';
+import 'gulf_climate_truth_screen.dart';
 import 'perfume_detail_screen.dart';
 import 'wallet_guard_screen.dart';
 
 /// Screen 1: Wardrobe (خزانتي) — ATRA (عَطْرَا) Liquid Glass grid,
-/// Smart Wallet Protection ("هل أشتريه؟"), One-Tap Quick Wear,
-/// Wishlist trigger, family filters & add modal.
+/// Smart Wallet Protection ("هل أشتريه؟"), Gulf Climate Truth ("أجواء الخليج"),
+/// One-Tap Quick Wear, Wishlist & Gift Guide trigger, family filters & add modal.
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
 
@@ -62,6 +63,14 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
       ),
     );
     await _refreshWishlistCount();
+  }
+
+  Future<void> _openGulfClimateTruth(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const GulfClimateTruthScreen(),
+      ),
+    );
   }
 
   @override
@@ -146,68 +155,115 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
                     const SizedBox(height: 12),
 
-                    // Core Value #1: Smart Wallet Protection ("هل أشتريه؟") Quick Access Card
-                    LiquidGlassCard(
-                      ambientColor: palette.primaryAccent,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      onTap: () => _openWalletGuard(context),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: palette.primaryAccent.withValues(alpha: 0.18),
-                              border: Border.all(
-                                color: palette.primaryAccent.withValues(alpha: 0.65),
-                              ),
+                    // Core Values #1 & #4 Quick Action Row (Wallet Guard + Gulf Climate Truth)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LiquidGlassCard(
+                            ambientColor: palette.primaryAccent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
                             ),
-                            child: Icon(
-                              Icons.shield_outlined,
-                              color: palette.accentText,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            onTap: () => _openWalletGuard(context),
+                            child: Row(
                               children: [
-                                Text(
-                                  strings.isArabic
-                                      ? 'هل أشتريه؟ • حماية المحفظة'
-                                      : 'Should I Buy It? • Wallet Guard',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall
-                                      ?.copyWith(
-                                        color: palette.accentText,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                Icon(
+                                  Icons.shield_outlined,
+                                  color: palette.accentText,
+                                  size: 20,
                                 ),
-                                Text(
-                                  strings.isArabic
-                                      ? 'افحص تشابه العطر مع خزانتك قبل الدفع'
-                                      : 'Check overlap with your wardrobe before buying',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        strings.isArabic
+                                            ? 'هل أشتريه؟'
+                                            : 'Buy Check',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              color: palette.accentText,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      Text(
+                                        strings.isArabic
+                                            ? 'منع التكرار'
+                                            : 'Wallet Guard',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          Icon(
-                            strings.isArabic
-                                ? Icons.chevron_left_rounded
-                                : Icons.chevron_right_rounded,
-                            color: palette.accentText,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: LiquidGlassCard(
+                            ambientColor: const Color(0xFF39A7B8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            onTap: () => _openGulfClimateTruth(context),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.wb_sunny_outlined,
+                                  color: palette.accentText,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        strings.isArabic
+                                            ? 'أجواء الخليج'
+                                            : 'Gulf Climate',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              color: palette.accentText,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      Text(
+                                        strings.isArabic
+                                            ? 'حقيقة الثبات'
+                                            : 'True Hold',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
 
                     if (quickCandidate != null) ...[
