@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../data/services/maceration_wishlist_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
+import '../../domain/services/gift_profile_service.dart';
+import '../../domain/services/wallet_guard_engine.dart';
+import '../../l10n/note_translations.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
+import 'catalog_quick_pick_sheet.dart';
 import 'decant_restock_sheet.dart';
 import 'liquid_glass_card.dart';
 
-/// Bottom sheet displaying the user's fragrance Wishlist with quick Decant requests
-/// and one-tap promotion into the active Wardrobe.
+/// Bottom sheet displaying ATRA's Fragrance Wishlist & Core Value #3:
+/// Zero-Guesswork Gifting (shareable gift guide + atra.sa/gift link that
+/// prevents gifters from buying duplicate bottles already in the wardrobe).
 class WishlistSheet extends StatefulWidget {
   const WishlistSheet({
     super.key,
@@ -41,13 +48,21 @@ class _WishlistSheetState extends State<WishlistSheet> {
   List<WishlistItem> _items = const [];
   bool _isLoading = true;
   bool _showAddForm = false;
+  bool _showGiftBuilder = false;
 
   final _nameController = TextEditingController();
   final _brandController = TextEditingController();
   final _notesController = TextEditingController();
+  final _recipientNameController = TextEditingController();
+
   PerfumeConcentration _selectedConc = PerfumeConcentration.edp;
   OlfactoryFamily _selectedFamily = OlfactoryFamily.woodyOud;
   int _selectedSize = 100;
+  int _selectedColorHex = 0xFFD9B24C;
+
+  GiftOccasion _selectedOccasion = GiftOccasion.eid;
+  bool _includeTasteBlueprint = true;
+  bool _includeOwnedExclusions = true;
 
   @override
   void initState() {
@@ -60,6 +75,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
     _nameController.dispose();
     _brandController.dispose();
     _notesController.dispose();
+    _recipientNameController.dispose();
     super.dispose();
   }
 
@@ -87,7 +103,8 @@ class _WishlistSheetState extends State<WishlistSheet> {
       brandAr: item.brandAr,
       concentration: PerfumeConcentration.fromCode(item.concentrationCode),
       family: OlfactoryFamily.fromCode(item.familyCode),
-      topNotes: parsedNotes.isNotEmpty ? [parsedNotes.first] : const ['Bergamot'],
+      topNotes:
+          parsedNotes.isNotEmpty ? [parsedNotes.first] : const ['Bergamot'],
       heartNotes: parsedNotes.length > 1 ? [parsedNotes[1]] : const ['Rose'],
       baseNotes: parsedNotes.length > 2
           ? parsedNotes.sublist(2)
@@ -96,6 +113,42 @@ class _WishlistSheetState extends State<WishlistSheet> {
       remainingMl: item.bottleSizeMl.toDouble(),
       liquidColorHex: item.colorHex,
       idealSeasons: const ['Autumn', 'Winter'],
+    );
+  }
+
+  Future<void> _pickWishFromLibrary(bool isArabic) async {
+    final picked = await CatalogQuickPickSheet.show(
+      context,
+      isArabic: isArabic,
+    );
+    if (picked == null || !mounted) return;
+
+    final item = WishlistItem(
+      id: 'wish_${DateTime.now().millisecondsSinceEpoch}',
+      nameEn: picked.nameEn,
+      nameAr: picked.nameAr,
+      brandEn: picked.brandEn,
+      brandAr: picked.brandAr,
+      concentrationCode: picked.concentrationCode,
+      familyCode: WalletGuardEngine.mapFamilyHint(picked.familyHint).code,
+      bottleSizeMl: picked.defaultSizeMl,
+      notes: [...picked.topNotes.take(2), ...picked.baseNotes.take(2)]
+          .join(', '),
+      colorHex: picked.liquidColorHex,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    await MacerationWishlistService.addWishlistItem(item);
+    await _loadWishlist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'تمت إضافة (${picked.nameAr}) إلى قائمة أمنياتك.'
+              : 'Added (${picked.nameEn}) to your Wishlist.',
+        ),
+      ),
     );
   }
 
@@ -114,7 +167,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
       familyCode: _selectedFamily.code,
       bottleSizeMl: _selectedSize,
       notes: _notesController.text.trim(),
-      colorHex: 0xFFD4AF37,
+      colorHex: _selectedColorHex,
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
 
@@ -145,11 +198,56 @@ class _WishlistSheetState extends State<WishlistSheet> {
     );
   }
 
+  Future<void> _shareGiftGuide(GiftTasteProfile profile, bool isArabic) async {
+    final localizedNotes = profile.signatureNotes
+        .map((n) => NoteTranslations.localize(n, isArabic))
+        .toList(growable: false);
+
+    final message = GiftProfileService.buildGiftMessage(
+      profile: profile,
+      occasion: _selectedOccasion,
+      isArabic: isArabic,
+      includeTasteBlueprint: _includeTasteBlueprint,
+      includeOwnedExclusions: _includeOwnedExclusions,
+      localizedNotes: localizedNotes,
+      recipientName: _recipientNameController.text,
+    );
+
+    await Share.share(message);
+  }
+
+  Future<void> _copyGiftLink(GiftTasteProfile profile, bool isArabic) async {
+    final link = GiftProfileService.buildGiftLink(
+      profile: profile,
+      occasion: _selectedOccasion,
+      isArabic: isArabic,
+      includeOwnedExclusions: _includeOwnedExclusions,
+      recipientName: _recipientNameController.text,
+    );
+
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'تم نسخ رابط الهدايا المضمونة (atra.sa/gift) إلى الحافظة.'
+              : 'Copied your Zero-Guesswork Gift Link (atra.sa/gift).',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAr = widget.controller.strings.isArabic;
     final palette = SillageTheme.paletteOf(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    final giftProfile = GiftProfileService.analyze(
+      wardrobe: widget.controller.perfumes,
+      wishlist: _items,
+    );
 
     return Directionality(
       textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -157,7 +255,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
         padding: EdgeInsets.only(bottom: bottomInset),
         child: DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.82,
+          initialChildSize: 0.86,
           maxChildSize: 0.95,
           minChildSize: 0.55,
           builder: (context, scrollController) {
@@ -177,50 +275,349 @@ class _WishlistSheetState extends State<WishlistSheet> {
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  // Header Row
                   Row(
                     children: [
                       const Icon(
-                        Icons.bookmark_border_rounded,
-                        color: Color(0xFFD4AF37),
+                        Icons.card_giftcard_rounded,
+                        color: Color(0xFFD9B24C),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           isAr
-                              ? 'قائمة الأمنيات والتجارب'
-                              : 'Fragrance Wishlist',
+                              ? 'الأمنيات ودليل الهدايا'
+                              : 'Wishlist & Gift Guide',
                           style: const TextStyle(
-                            color: Color(0xFFF5F2EB),
+                            color: Color(0xFFF6F3EC),
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       FilledButton.icon(
-                        onPressed: () =>
-                            setState(() => _showAddForm = !_showAddForm),
+                        onPressed: () => setState(() {
+                          _showAddForm = !_showAddForm;
+                          if (_showAddForm) _showGiftBuilder = false;
+                        }),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFD4AF37),
-                          foregroundColor: const Color(0xFF0A0A0D),
+                          backgroundColor: const Color(0xFFD9B24C),
+                          foregroundColor: const Color(0xFF0B0A0E),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                         ),
                         icon: Icon(
-                          _showAddForm ? Icons.close_rounded : Icons.add_rounded,
+                          _showAddForm
+                              ? Icons.close_rounded
+                              : Icons.add_rounded,
                           size: 18,
                         ),
                         label: Text(
                           _showAddForm
                               ? (isAr ? 'إلغاء' : 'Cancel')
-                              : (isAr ? 'إضافة عطر' : 'Add Wish'),
+                              : (isAr ? 'إضافة أمنية' : 'Add Wish'),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],
                   ),
 
+                  const SizedBox(height: 14),
+
+                  // Core Value #3: Zero-Guesswork Gifting Card
+                  LiquidGlassCard(
+                    ambientColor: const Color(0xFFD9B24C),
+                    isHighlighted: true,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        InkWell(
+                          onTap: () => setState(() {
+                            _showGiftBuilder = !_showGiftBuilder;
+                            if (_showGiftBuilder) _showAddForm = false;
+                          }),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFFD9B24C)
+                                      .withValues(alpha: 0.18),
+                                  border: Border.all(
+                                    color: const Color(0xFFD9B24C)
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.redeem_rounded,
+                                  color: Color(0xFFEAD07A),
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isAr
+                                          ? 'هدية مضمونة الذوق بلا تكرار'
+                                          : 'Zero-Guesswork Gift Link',
+                                      style: const TextStyle(
+                                        color: Color(0xFFEAD07A),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isAr
+                                          ? 'شارك أمنياتك + استبعد ${giftProfile.doNotRepeatOwned.length} عطراً تملكها تلقائياً'
+                                          : 'Share wishes + auto-exclude ${giftProfile.doNotRepeatOwned.length} owned bottles',
+                                      style: const TextStyle(
+                                        color: Color(0xFFA8A196),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                _showGiftBuilder
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded,
+                                color: const Color(0xFFEAD07A),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        if (_showGiftBuilder) ...[
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _recipientNameController,
+                            style: const TextStyle(color: Color(0xFFF6F3EC)),
+                            decoration: InputDecoration(
+                              labelText: isAr
+                                  ? 'اسمك في بطاقة الهدايا (اختياري)'
+                                  : 'Your Name on Gift Card (optional)',
+                              hintText: isAr ? 'مثال: أبو العز' : 'e.g. Ibrahim',
+                              prefixIcon: const Icon(Icons.person_outline_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            isAr ? 'مناسبة الهدية:' : 'Gifting Occasion:',
+                            style: const TextStyle(
+                              color: Color(0xFFEAD07A),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: GiftOccasion.values.map((occ) {
+                              return ChoiceChip(
+                                label: Text(occ.localizedLabel(isAr)),
+                                selected: _selectedOccasion == occ,
+                                onSelected: (_) =>
+                                    setState(() => _selectedOccasion = occ),
+                              );
+                            }).toList(growable: false),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Privacy & Content Toggles
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            value: _includeOwnedExclusions,
+                            activeColor: const Color(0xFFD9B24C),
+                            title: Text(
+                              isAr
+                                  ? 'إرفاق قائمة «لا تكرر» (${giftProfile.doNotRepeatOwned.length} عطراً)'
+                                  : 'Include "Do Not Repeat" list (${giftProfile.doNotRepeatOwned.length} bottles)',
+                              style: const TextStyle(
+                                color: Color(0xFFF6F3EC),
+                                fontSize: 13,
+                              ),
+                            ),
+                            onChanged: (v) =>
+                                setState(() => _includeOwnedExclusions = v),
+                          ),
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            value: _includeTasteBlueprint,
+                            activeColor: const Color(0xFFD9B24C),
+                            title: Text(
+                              isAr
+                                  ? 'إرفاق بصمة الذائقة (العائلات والنوتات المحببة)'
+                                  : 'Include Scent DNA (Favorite families & notes)',
+                              style: const TextStyle(
+                                color: Color(0xFFF6F3EC),
+                                fontSize: 13,
+                              ),
+                            ),
+                            onChanged: (v) =>
+                                setState(() => _includeTasteBlueprint = v),
+                          ),
+
+                          // Taste DNA Preview Strip
+                          if (giftProfile.signatureNotes.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isAr
+                                        ? 'ملخص ما سيراه المُهدي:'
+                                        : 'What Your Gifter Will See:',
+                                    style: const TextStyle(
+                                      color: Color(0xFFEAD07A),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    isAr
+                                        ? '• أمنيات مضمونة: ${giftProfile.safeWishlistPicks.length} • عطور للتجديد (<15%): ${giftProfile.restockFriendlyOwned.length}'
+                                        : '• Safe Wishes: ${giftProfile.safeWishlistPicks.length} • Low-Stock Restocks: ${giftProfile.restockFriendlyOwned.length}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFD8D3C8),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    isAr
+                                        ? '• نوتاتك المفضلة: ${giftProfile.signatureNotes.map((n) => NoteTranslations.localize(n, true)).join('، ')}'
+                                        : '• Top Notes: ${giftProfile.signatureNotes.join(', ')}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFA8A196),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () =>
+                                      _shareGiftGuide(giftProfile, isAr),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFD9B24C),
+                                    foregroundColor: const Color(0xFF0B0A0E),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.share_rounded, size: 17),
+                                  label: Text(
+                                    isAr
+                                        ? 'إرسال دليل الهدايا'
+                                        : 'Share Gift Guide',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _copyGiftLink(giftProfile, isAr),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFEAD07A),
+                                  side: const BorderSide(
+                                    color: Color(0xFFD9B24C),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.link_rounded, size: 17),
+                                label: Text(isAr ? 'نسخ الرابط' : 'Copy Link'),
+                              ),
+                            ],
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () =>
+                                      _shareGiftGuide(giftProfile, isAr),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFD9B24C),
+                                    foregroundColor: const Color(0xFF0B0A0E),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.share_rounded, size: 16),
+                                  label: Text(
+                                    isAr
+                                        ? 'مشاركة دليل الهدايا الآن'
+                                        : 'Share Gift Guide Now',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: () =>
+                                    setState(() => _showGiftBuilder = true),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFEAD07A),
+                                  side: const BorderSide(
+                                    color: Color(0xFFD9B24C),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                child: Text(
+                                  isAr ? 'تخصيص' : 'Customize',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  // Quick Add Form (Library Pick or Manual Entry)
                   if (_showAddForm) ...[
                     const SizedBox(height: 14),
                     LiquidGlassCard(
@@ -229,12 +626,25 @@ class _WishlistSheetState extends State<WishlistSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          FilledButton.icon(
+                            onPressed: () => _pickWishFromLibrary(isAr),
+                            icon: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 17,
+                            ),
+                            label: Text(
+                              isAr
+                                  ? 'اختر سريعاً من مكتبة عَطْرَا (75 عطراً)'
+                                  : 'Quick Pick from ATRA Library (75 Scents)',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           TextField(
                             controller: _nameController,
                             decoration: InputDecoration(
                               labelText: isAr
-                                  ? 'اسم العطر المستهدف'
-                                  : 'Target Fragrance Name',
+                                  ? 'أو اكتب اسم العطر المستهدف'
+                                  : 'Or Enter Target Fragrance Name',
                               prefixIcon:
                                   const Icon(Icons.local_florist_outlined),
                             ),
@@ -243,7 +653,8 @@ class _WishlistSheetState extends State<WishlistSheet> {
                           TextField(
                             controller: _brandController,
                             decoration: InputDecoration(
-                              labelText: isAr ? 'الدار / العلامة' : 'Brand / House',
+                              labelText:
+                                  isAr ? 'الدار / العلامة' : 'Brand / House',
                               prefixIcon: const Icon(Icons.diamond_outlined),
                             ),
                           ),
@@ -279,7 +690,8 @@ class _WishlistSheetState extends State<WishlistSheet> {
                           const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
-                            children: PerfumeConcentration.values.take(4).map((c) {
+                            children:
+                                PerfumeConcentration.values.take(4).map((c) {
                               return ChoiceChip(
                                 label: Text(c.localizedShort(isAr)),
                                 selected: _selectedConc == c,
@@ -293,7 +705,9 @@ class _WishlistSheetState extends State<WishlistSheet> {
                             onPressed: _saveNewWishlistItem,
                             icon: const Icon(Icons.check_rounded),
                             label: Text(
-                              isAr ? 'حفظ في قائمة الأمنيات' : 'Save to Wishlist',
+                              isAr
+                                  ? 'حفظ في قائمة الأمنيات'
+                                  : 'Save to Wishlist',
                             ),
                           ),
                         ],
@@ -318,18 +732,32 @@ class _WishlistSheetState extends State<WishlistSheet> {
                           const Icon(
                             Icons.auto_awesome_outlined,
                             size: 36,
-                            color: Color(0xFFD4AF37),
+                            color: Color(0xFFD9B24C),
                           ),
                           const SizedBox(height: 10),
                           Text(
                             isAr
-                                ? 'قائمة أمنياتك فارغة حالياً. أضف أي عطر تفكر في تجربته لطلب عينة (Decant) أو نقله لخزانتك لاحقاً.'
-                                : 'Your wishlist is empty. Add fragrances you plan to sample or purchase next.',
+                                ? 'قائمة أمنياتك فارغة حالياً. أضف العطور التي تتمناها لتشارك رابط الهدايا المضمونة أو تطلب عينة (Decant) قبل الشراء.'
+                                : 'Your wishlist is empty. Add fragrances you want to share in your gift link or sample first.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: Color(0xFFA39E93),
+                              color: Color(0xFFA8A196),
                               fontSize: 13,
                               height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () => _pickWishFromLibrary(isAr),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFEAD07A),
+                              side: const BorderSide(color: Color(0xFFD9B24C)),
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: Text(
+                              isAr
+                                  ? 'أضف أول أمنية من مكتبة عَطْرَا'
+                                  : 'Add First Wish from ATRA Library',
                             ),
                           ),
                         ],
@@ -357,7 +785,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                         Text(
                                           item.localizedName(isAr),
                                           style: const TextStyle(
-                                            color: Color(0xFFF5F2EB),
+                                            color: Color(0xFFF6F3EC),
                                             fontSize: 16,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -366,7 +794,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                         Text(
                                           '${item.localizedBrand(isAr)} • ${conc.localizedShort(isAr)} • ${item.bottleSizeMl} ml',
                                           style: const TextStyle(
-                                            color: Color(0xFFA39E93),
+                                            color: Color(0xFFA8A196),
                                             fontSize: 12,
                                           ),
                                         ),
@@ -375,7 +803,7 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                           Text(
                                             item.notes,
                                             style: const TextStyle(
-                                              color: Color(0xFFD4AF37),
+                                              color: Color(0xFFD9B24C),
                                               fontSize: 12,
                                             ),
                                           ),
@@ -411,9 +839,9 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                       },
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor:
-                                            const Color(0xFFD4AF37),
+                                            const Color(0xFFEAD07A),
                                         side: const BorderSide(
-                                          color: Color(0xFFD4AF37),
+                                          color: Color(0xFFD9B24C),
                                         ),
                                       ),
                                       icon: const Icon(
@@ -432,9 +860,9 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                       onPressed: () => _moveToWardrobe(item),
                                       style: FilledButton.styleFrom(
                                         backgroundColor:
-                                            const Color(0xFFD4AF37),
+                                            const Color(0xFFD9B24C),
                                         foregroundColor:
-                                            const Color(0xFF0A0A0D),
+                                            const Color(0xFF0B0A0E),
                                       ),
                                       icon: const Icon(
                                         Icons.inventory_2_outlined,
@@ -442,8 +870,8 @@ class _WishlistSheetState extends State<WishlistSheet> {
                                       ),
                                       label: Text(
                                         isAr
-                                            ? 'اشتريته • لخزانتي'
-                                            : 'Purchased • Add',
+                                            ? 'وصلني • لخزانتي'
+                                            : 'Received • Add',
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
