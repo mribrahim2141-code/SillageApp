@@ -1,5 +1,5 @@
-/// Offline Gulf & Niche fragrance catalog with bilingual OCR fuzzy matching
-/// and GS1 barcode origin detection for ATRA (عَطْرَا).
+/// Offline 75-fragrance Gulf & Niche catalog with bilingual OCR fuzzy matching,
+/// gender filtering, and GS1 barcode origin detection for ATRA (عَطْرَا).
 class CatalogFragrance {
   const CatalogFragrance({
     required this.id,
@@ -9,6 +9,7 @@ class CatalogFragrance {
     required this.brandAr,
     required this.concentrationCode,
     required this.familyHint,
+    required this.gender,
     required this.defaultSizeMl,
     required this.liquidColorHex,
     required this.topNotes,
@@ -27,6 +28,10 @@ class CatalogFragrance {
   final String brandAr;
   final String concentrationCode;
   final String familyHint;
+
+  /// 'men', 'women', or 'unisex'
+  final String gender;
+
   final int defaultSizeMl;
   final int liquidColorHex;
   final List<String> topNotes;
@@ -39,6 +44,17 @@ class CatalogFragrance {
 
   String localizedName(bool isArabic) => isArabic ? nameAr : nameEn;
   String localizedBrand(bool isArabic) => isArabic ? brandAr : brandEn;
+
+  String localizedGender(bool isArabic) {
+    switch (gender) {
+      case 'men':
+        return isArabic ? 'رجالي' : 'Men';
+      case 'women':
+        return isArabic ? 'نسائي' : 'Women';
+      default:
+        return isArabic ? 'يونيسكس' : 'Unisex';
+    }
+  }
 }
 
 class CatalogMatchResult {
@@ -104,9 +120,9 @@ class GulfNicheCatalogService {
     'اصلي',
   };
 
-  /// Curated offline catalog covering flagship Gulf houses & luxury niche icons.
+  /// Complete 75-bottle offline catalog covering Gulf houses, niche icons & designer staples.
   static const List<CatalogFragrance> entries = [
-    // ── إبراهيم القرشي (Ibrahim Al Qurashi) ─────────────────────────────────
+    // ── 1. إبراهيم القرشي (Ibrahim Al Qurashi) [6] ──────────────────────────
     CatalogFragrance(
       id: 'ibraq_blue_oud',
       nameEn: 'Blue Oud',
@@ -115,6 +131,7 @@ class GulfNicheCatalogService {
       brandAr: 'إبراهيم القرشي',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Bergamot', 'Iris', 'Cardamom'],
@@ -132,6 +149,7 @@ class GulfNicheCatalogService {
       brandAr: 'إبراهيم القرشي',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'unisex',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Bergamot', 'Pink Pepper', 'Violet'],
@@ -149,6 +167,7 @@ class GulfNicheCatalogService {
       brandAr: 'إبراهيم القرشي',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFD9B24C,
       topNotes: ['Saffron', 'Bergamot', 'Mandarin'],
@@ -166,6 +185,7 @@ class GulfNicheCatalogService {
       brandAr: 'إبراهيم القرشي',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 200,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Cinnamon', 'Cardamom', 'Apple'],
@@ -183,6 +203,7 @@ class GulfNicheCatalogService {
       brandAr: 'إبراهيم القرشي',
       concentrationCode: 'Oil',
       familyHint: 'floral_musk',
+      gender: 'unisex',
       defaultSizeMl: 12,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['White Flowers', 'Aldehydes'],
@@ -192,8 +213,26 @@ class GulfNicheCatalogService {
       keywords: ['musk al khass', 'special musk', 'المسك الخاص', 'مسك ابراهيم القرشي'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'ibraq_arabian_tobacco',
+      nameEn: 'Arabian Tobacco',
+      nameAr: 'أرابيان توباكو',
+      brandEn: 'Ibrahim Al Qurashi',
+      brandAr: 'إبراهيم القرشي',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'unisex',
+      defaultSizeMl: 200,
+      liquidColorHex: 0xFFB8864B,
+      topNotes: ['Ginger', 'Cardamom', 'Pink Pepper'],
+      heartNotes: ['Tobacco Leaf', 'Cacao', 'Incense'],
+      baseNotes: ['Amber', 'Oud', 'Vanilla'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['arabian tobacco', 'ارابيان توباكو', 'توباكو عربي', 'ابراهيم القرشي'],
+      isGulfHouse: true,
+    ),
 
-    // ── عبدالصمد القرشي (Abdul Samad Al Qurashi) ────────────────────────────
+    // ── 2. عبدالصمد القرشي (Abdul Samad Al Qurashi) [5] ─────────────────────
     CatalogFragrance(
       id: 'asq_safari_extreme',
       nameEn: 'Safari Extreme',
@@ -202,6 +241,7 @@ class GulfNicheCatalogService {
       brandAr: 'عبدالصمد القرشي',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 75,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Bergamot', 'Spices', 'Cardamom'],
@@ -219,6 +259,7 @@ class GulfNicheCatalogService {
       brandAr: 'عبدالصمد القرشي',
       concentrationCode: 'Oil',
       familyHint: 'floral_musk',
+      gender: 'unisex',
       defaultSizeMl: 12,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Clean Aldehydes', 'White Rose'],
@@ -236,6 +277,7 @@ class GulfNicheCatalogService {
       brandAr: 'عبدالصمد القرشي',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 90,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Taif Rose', 'Saffron'],
@@ -253,6 +295,7 @@ class GulfNicheCatalogService {
       brandAr: 'عبدالصمد القرشي',
       concentrationCode: 'Oil',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 12,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Smoky Oud', 'Woody Resins'],
@@ -262,8 +305,26 @@ class GulfNicheCatalogService {
       keywords: ['kalakassi', 'oud oil', 'كلاكاسي', 'دهن عود كلاكاسي', 'عبدالصمد القرشي'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'asq_ramaan',
+      nameEn: 'Ramaan',
+      nameAr: 'رمان',
+      brandEn: 'Abdul Samad Al Qurashi',
+      brandAr: 'عبدالصمد القرشي',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Pomegranate', 'Red Berries', 'Bergamot'],
+      heartNotes: ['Damask Rose', 'Peony'],
+      baseNotes: ['White Musk', 'Vanilla', 'Cedarwood'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['ramaan', 'رمان', 'عبدالصمد القرشي'],
+      isGulfHouse: true,
+    ),
 
-    // ── العربية للعود (Arabian Oud) ─────────────────────────────────────────
+    // ── 3. العربية للعود (Arabian Oud) [7] ──────────────────────────────────
     CatalogFragrance(
       id: 'ao_kalemat',
       nameEn: 'Kalemat',
@@ -272,6 +333,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Blueberry', 'Anise'],
@@ -289,6 +351,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Saffron'],
@@ -306,6 +369,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 90,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Peach', 'Apple Blossom'],
@@ -323,6 +387,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Cardamom', 'Coffee'],
@@ -340,6 +405,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'fresh_citrus',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF39A7B8,
       topNotes: ['Bergamot', 'Mandarin', 'Cardamom', 'Pink Pepper'],
@@ -357,6 +423,7 @@ class GulfNicheCatalogService {
       brandAr: 'العربية للعود',
       concentrationCode: 'EDP',
       familyHint: 'fresh_citrus',
+      gender: 'men',
       defaultSizeMl: 75,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Bergamot', 'Tangerine', 'Pink Pepper'],
@@ -366,8 +433,26 @@ class GulfNicheCatalogService {
       keywords: ['amiri', 'arabian oud', 'اميري', 'العربية للعود'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'ao_solid_black',
+      nameEn: 'Solid Black',
+      nameAr: 'سوليد بلاك',
+      brandEn: 'Arabian Oud',
+      brandAr: 'العربية للعود',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'men',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFF3C5388,
+      topNotes: ['Bergamot', 'Lavender', 'Cardamom'],
+      heartNotes: ['Cedarwood', 'Patchouli'],
+      baseNotes: ['Amber', 'Musk', 'Vetiver'],
+      idealSeasons: ['Spring', 'Autumn', 'Winter'],
+      keywords: ['solid black', 'arabian oud', 'سوليد بلاك', 'العربية للعود'],
+      isGulfHouse: true,
+    ),
 
-    // ── عساف (Assaf) ────────────────────────────────────────────────────────
+    // ── 4. عساف (Assaf) [6] ─────────────────────────────────────────────────
     CatalogFragrance(
       id: 'assaf_wild_colt',
       nameEn: 'Wild Colt',
@@ -376,6 +461,7 @@ class GulfNicheCatalogService {
       brandAr: 'عساف',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'men',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Bergamot', 'Black Pepper', 'Incense'],
@@ -393,6 +479,7 @@ class GulfNicheCatalogService {
       brandAr: 'عساف',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Bergamot', 'Saffron'],
@@ -410,6 +497,7 @@ class GulfNicheCatalogService {
       brandAr: 'عساف',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Lychee', 'Rhubarb', 'Bergamot'],
@@ -427,6 +515,7 @@ class GulfNicheCatalogService {
       brandAr: 'عساف',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFC84B31,
       topNotes: ['Cardamom', 'Bergamot', 'Pink Pepper'],
@@ -436,8 +525,44 @@ class GulfNicheCatalogService {
       keywords: ['frankel', 'assaf', 'فرانكل', 'عساف'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'assaf_arrogate',
+      nameEn: 'Arrogate',
+      nameAr: 'أروجيت',
+      brandEn: 'Assaf',
+      brandAr: 'عساف',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'unisex',
+      defaultSizeMl: 200,
+      liquidColorHex: 0xFF6B3E17,
+      topNotes: ['Saffron', 'Bergamot'],
+      heartNotes: ['Rose', 'Patchouli', 'Leather'],
+      baseNotes: ['Oud', 'Amber', 'Musk'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['arrogate', 'assaf', 'اروجيت', 'عساف'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'assaf_miss_sakura',
+      nameEn: 'Miss Sakura',
+      nameAr: 'مس ساكورا',
+      brandEn: 'Assaf',
+      brandAr: 'عساف',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 200,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Cherry Blossom', 'Mandarin', 'Pear'],
+      heartNotes: ['Jasmine', 'Rose'],
+      baseNotes: ['White Musk', 'Vanilla', 'Sandalwood'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['miss sakura', 'sakura', 'assaf', 'مس ساكورا', 'ساكورا', 'عساف'],
+      isGulfHouse: true,
+    ),
 
-    // ── ريف (Reef Perfumes) ─────────────────────────────────────────────────
+    // ── 5. ريف للعطور (Reef Perfumes) [6] ───────────────────────────────────
     CatalogFragrance(
       id: 'reef_33',
       nameEn: 'Reef 33',
@@ -446,6 +571,7 @@ class GulfNicheCatalogService {
       brandAr: 'ريف للعطور',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Saffron'],
@@ -463,6 +589,7 @@ class GulfNicheCatalogService {
       brandAr: 'ريف للعطور',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Lily of the Valley'],
@@ -480,6 +607,7 @@ class GulfNicheCatalogService {
       brandAr: 'ريف للعطور',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Pink Pepper'],
@@ -497,6 +625,7 @@ class GulfNicheCatalogService {
       brandAr: 'ريف للعطور',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFC84B31,
       topNotes: ['Saffron'],
@@ -514,6 +643,7 @@ class GulfNicheCatalogService {
       brandAr: 'ريف للعطور',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Pineapple', 'Bergamot'],
@@ -523,8 +653,100 @@ class GulfNicheCatalogService {
       keywords: ['arab obaya', 'obaya', 'عربية عبية', 'عبيه', 'ريف'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'reef_summer_pink',
+      nameEn: 'Summer Pink',
+      nameAr: 'سمر بينك',
+      brandEn: 'Reef Perfumes',
+      brandAr: 'ريف للعطور',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Red Berries', 'Pear'],
+      heartNotes: ['Rose', 'Orange Blossom'],
+      baseNotes: ['White Musk', 'Vanilla'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['summer pink', 'سمر بينك', 'ريف'],
+      isGulfHouse: true,
+    ),
 
-    // ── الماجد للعود وقصة (Al Majed for Oud & Gissah) ───────────────────────
+    // ── 6. لافيرن (Laverne) [4] ─────────────────────────────────────────────
+    CatalogFragrance(
+      id: 'laverne_blue',
+      nameEn: 'Blue Laverne',
+      nameAr: 'بلو لافيرن',
+      brandEn: 'Laverne',
+      brandAr: 'لافيرن',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'men',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFF3C5388,
+      topNotes: ['Bergamot', 'Mandarin', 'Frankincense'],
+      heartNotes: ['Leather', 'Rose', 'Cedarwood'],
+      baseNotes: ['Patchouli', 'Amber', 'Musk'],
+      idealSeasons: ['Spring', 'Autumn', 'Winter'],
+      keywords: ['blue laverne', 'laverne', 'بلو لافيرن', 'لافيرن'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'laverne_sense',
+      nameEn: 'Sense',
+      nameAr: 'سنس',
+      brandEn: 'Laverne',
+      brandAr: 'لافيرن',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Black Currant', 'Mandarin'],
+      heartNotes: ['Jasmine', 'Iris', 'Cashmeran'],
+      baseNotes: ['White Musk', 'Vanilla'],
+      idealSeasons: ['Spring', 'Summer', 'Autumn'],
+      keywords: ['sense', 'laverne', 'سنس', 'سينس', 'لافيرن'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'laverne_miss_laverne',
+      nameEn: 'Miss Laverne',
+      nameAr: 'مس لافيرن',
+      brandEn: 'Laverne',
+      brandAr: 'لافيرن',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFE6D59A,
+      topNotes: ['Orange Blossom', 'Raspberry'],
+      heartNotes: ['Rose', 'Jasmine', 'Iris'],
+      baseNotes: ['Musk', 'Tonka Bean', 'Patchouli'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['miss laverne', 'مس لافيرن', 'لافيرن'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'laverne_bakhoor',
+      nameEn: 'Bakhoor Laverne',
+      nameAr: 'بخور لافيرن',
+      brandEn: 'Laverne',
+      brandAr: 'لافيرن',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'unisex',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB8864B,
+      topNotes: ['Bergamot', 'Incense', 'Pink Pepper'],
+      heartNotes: ['Myrrh', 'Rose', 'Saffron'],
+      baseNotes: ['Oud', 'Amber', 'Sandalwood'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['bakhoor laverne', 'بخور لافيرن', 'لافيرن'],
+      isGulfHouse: true,
+    ),
+
+    // ── 7. الماجد للعود (Al Majed for Oud) [4] ──────────────────────────────
     CatalogFragrance(
       id: 'majed_wood_white',
       nameEn: 'Wood White',
@@ -533,6 +755,7 @@ class GulfNicheCatalogService {
       brandAr: 'الماجد للعود',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Bergamot', 'Mandarin'],
@@ -550,6 +773,7 @@ class GulfNicheCatalogService {
       brandAr: 'الماجد للعود',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Bergamot', 'Pink Pepper'],
@@ -560,6 +784,44 @@ class GulfNicheCatalogService {
       isGulfHouse: true,
     ),
     CatalogFragrance(
+      id: 'majed_prestige_ruby',
+      nameEn: 'Prestige Ruby',
+      nameAr: 'برستيج روبي',
+      brandEn: 'Al Majed for Oud',
+      brandAr: 'الماجد للعود',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 75,
+      liquidColorHex: 0xFFC84B31,
+      topNotes: ['Red Berries', 'Bergamot'],
+      heartNotes: ['Rose', 'Jasmine', 'Saffron'],
+      baseNotes: ['Amber', 'Musk', 'Vanilla'],
+      idealSeasons: ['Autumn', 'Winter', 'Spring'],
+      keywords: ['prestige ruby', 'ruby', 'برستيج روبي', 'روبي', 'الماجد للعود'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'majed_reema',
+      nameEn: 'Reema',
+      nameAr: 'ريما',
+      brandEn: 'Al Majed for Oud',
+      brandAr: 'الماجد للعود',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 75,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Saffron', 'Peach'],
+      heartNotes: ['Damask Rose', 'Cardamom'],
+      baseNotes: ['Oud', 'Musk', 'Amber'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['reema', 'ريما', 'الماجد للعود'],
+      isGulfHouse: true,
+    ),
+
+    // ── 8. قصة (Gissah) [4] ─────────────────────────────────────────────────
+    CatalogFragrance(
       id: 'gissah_imperial_valley',
       nameEn: 'Imperial Valley',
       nameAr: 'إمبريال فالي',
@@ -567,6 +829,7 @@ class GulfNicheCatalogService {
       brandAr: 'قصة',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Sicilian Bergamot', 'Pink Pepper', 'Davana'],
@@ -584,6 +847,7 @@ class GulfNicheCatalogService {
       brandAr: 'قصة',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'unisex',
       defaultSizeMl: 200,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Black Currant', 'Saffron'],
@@ -593,8 +857,228 @@ class GulfNicheCatalogService {
       keywords: ['hudson valley', 'gissah', 'هدسون فالي', 'قصة'],
       isGulfHouse: true,
     ),
+    CatalogFragrance(
+      id: 'gissah_la_luna',
+      nameEn: 'La Luna',
+      nameAr: 'لا لونا',
+      brandEn: 'Gissah',
+      brandAr: 'قصة',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 200,
+      liquidColorHex: 0xFFE6D59A,
+      topNotes: ['Peach', 'Bergamot', 'Pear'],
+      heartNotes: ['Jasmine', 'Rose', 'Tuberose'],
+      baseNotes: ['White Musk', 'Vanilla', 'Cedarwood'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['la luna', 'gissah', 'لا لونا', 'قصة'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'gissah_capri',
+      nameEn: 'Capri',
+      nameAr: 'كابري',
+      brandEn: 'Gissah',
+      brandAr: 'قصة',
+      concentrationCode: 'EDP',
+      familyHint: 'fresh_citrus',
+      gender: 'unisex',
+      defaultSizeMl: 200,
+      liquidColorHex: 0xFF39A7B8,
+      topNotes: ['Lemon', 'Bergamot', 'Mandarin'],
+      heartNotes: ['Neroli', 'Jasmine', 'Sea Notes'],
+      baseNotes: ['Ambergris', 'White Musk', 'Cedarwood'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['capri', 'gissah', 'كابري', 'قصة'],
+      isGulfHouse: true,
+    ),
 
-    // ── أمواج (Amouage) ─────────────────────────────────────────────────────
+    // ── 9. دخون الإماراتية والدخيل للعود [4] ─────────────────────────────────
+    CatalogFragrance(
+      id: 'dukhoon_sheikh',
+      nameEn: 'Sheikh Al Shuyukh',
+      nameAr: 'شيخ الشيوخ',
+      brandEn: 'Dukhoon Al Emaratiah',
+      brandAr: 'دخون الإماراتية',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'men',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFF6B3E17,
+      topNotes: ['Saffron', 'Cardamom', 'Bergamot'],
+      heartNotes: ['Rose', 'Incense', 'Leather'],
+      baseNotes: ['Oud', 'Amber', 'Sandalwood'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['sheikh al shuyukh', 'dukhoon', 'شيخ الشيوخ', 'دخون الاماراتية', 'دخون'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'dukhoon_royal',
+      nameEn: 'Dukhoon Royal',
+      nameAr: 'دخون رويال',
+      brandEn: 'Dukhoon Al Emaratiah',
+      brandAr: 'دخون الإماراتية',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'unisex',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFD9B24C,
+      topNotes: ['Saffron', 'Pink Pepper'],
+      heartNotes: ['Taif Rose', 'Amberwood'],
+      baseNotes: ['Oud', 'Musk', 'Vanilla'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['dukhoon royal', 'دخون رويال', 'دخون الاماراتية', 'دخون'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'dakheel_sultan_oud',
+      nameEn: 'Sultan Al Oud',
+      nameAr: 'سلطان العود',
+      brandEn: 'Al Dakheel Oud',
+      brandAr: 'الدخيل للعود',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'men',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB8864B,
+      topNotes: ['Cardamom', 'Saffron'],
+      heartNotes: ['Rose', 'Cedarwood'],
+      baseNotes: ['Aged Oud', 'Amber', 'Musk'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['sultan al oud', 'dakheel', 'سلطان العود', 'الدخيل للعود'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'dakheel_almas',
+      nameEn: 'Almas',
+      nameAr: 'ألماس',
+      brandEn: 'Al Dakheel Oud',
+      brandAr: 'الدخيل للعود',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFE6D59A,
+      topNotes: ['Bergamot', 'Mandarin'],
+      heartNotes: ['White Rose', 'Jasmine'],
+      baseNotes: ['White Musk', 'Sandalwood', 'Amber'],
+      idealSeasons: ['Spring', 'Summer', 'Autumn'],
+      keywords: ['almas', 'dakheel', 'الماس', 'الدخيل للعود'],
+      isGulfHouse: true,
+    ),
+
+    // ── 10. الرصاصي، أجمل، لطافة (Rasasi, Ajmal, Lattafa) [6] ────────────────
+    CatalogFragrance(
+      id: 'rasasi_hawas',
+      nameEn: 'Hawas for Him',
+      nameAr: 'هوس للرجال',
+      brandEn: 'Rasasi',
+      brandAr: 'الرصاصي',
+      concentrationCode: 'EDP',
+      familyHint: 'fresh_citrus',
+      gender: 'men',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFF39A7B8,
+      topNotes: ['Apple', 'Bergamot', 'Lemon', 'Cinnamon'],
+      heartNotes: ['Watery Notes', 'Plum', 'Orange Blossom', 'Cardamom'],
+      baseNotes: ['Ambergris', 'Musk', 'Driftwood', 'Patchouli'],
+      idealSeasons: ['Spring', 'Summer'],
+      keywords: ['hawas', 'rasasi', 'هوس', 'الرصاصي'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'rasasi_la_yuqawam',
+      nameEn: 'La Yuqawam Pour Homme',
+      nameAr: 'لا يقاوم',
+      brandEn: 'Rasasi',
+      brandAr: 'الرصاصي',
+      concentrationCode: 'EDP',
+      familyHint: 'woody_oud',
+      gender: 'men',
+      defaultSizeMl: 75,
+      liquidColorHex: 0xFF6B3E17,
+      topNotes: ['Raspberry', 'Saffron', 'Thyme'],
+      heartNotes: ['Olibanum', 'Jasmine', 'Artemisia'],
+      baseNotes: ['Leather', 'Suede', 'Woody Notes', 'Amber'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['la yuqawam', 'rasasi', 'لا يقاوم', 'الرصاصي'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'rasasi_shuhrah',
+      nameEn: 'Shuhrah Pour Homme',
+      nameAr: 'شهرة',
+      brandEn: 'Rasasi',
+      brandAr: 'الرصاصي',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'men',
+      defaultSizeMl: 90,
+      liquidColorHex: 0xFFB8864B,
+      topNotes: ['Tomato Leaf', 'Freesia', 'Rose'],
+      heartNotes: ['Rose', 'Sandalwood', 'Jasmine', 'Cedarwood'],
+      baseNotes: ['Leather', 'Oud', 'Musk', 'Oakmoss', 'Amber'],
+      idealSeasons: ['Spring', 'Autumn', 'Winter'],
+      keywords: ['shuhrah', 'rasasi', 'شهرة', 'شهره', 'الرصاصي'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'ajmal_wisal_dhahab',
+      nameEn: 'Wisal Dhahab',
+      nameAr: 'وصال ذهب',
+      brandEn: 'Ajmal',
+      brandAr: 'أجمل',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'unisex',
+      defaultSizeMl: 50,
+      liquidColorHex: 0xFFD9B24C,
+      topNotes: ['Pear', 'Apple', 'Peach', 'Grapefruit', 'Mandarin'],
+      heartNotes: ['Rose', 'Jasmine', 'Orchid', 'Geranium'],
+      baseNotes: ['Sandalwood', 'Musk', 'Patchouli', 'Cedarwood'],
+      idealSeasons: ['Spring', 'Autumn', 'Winter'],
+      keywords: ['wisal dhahab', 'wisal', 'ajmal', 'وصال ذهب', 'وصال', 'اجمل'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'lattafa_khamrah',
+      nameEn: 'Khamrah',
+      nameAr: 'خمرة',
+      brandEn: 'Lattafa',
+      brandAr: 'لطافة',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'unisex',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFC84B31,
+      topNotes: ['Cinnamon', 'Nutmeg', 'Bergamot'],
+      heartNotes: ['Dates', 'Praline', 'Tuberose', 'Mahonial'],
+      baseNotes: ['Vanilla', 'Tonka Bean', 'Amberwood', 'Myrrh', 'Benzoin'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['khamrah', 'lattafa', 'خمرة', 'خمره', 'لطافة', 'لطافه'],
+      isGulfHouse: true,
+    ),
+    CatalogFragrance(
+      id: 'lattafa_yara',
+      nameEn: 'Yara',
+      nameAr: 'يارا',
+      brandEn: 'Lattafa',
+      brandAr: 'لطافة',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 100,
+      liquidColorHex: 0xFFB03A5B,
+      topNotes: ['Orchid', 'Heliotrope', 'Tangerine'],
+      heartNotes: ['Gourmand Accord', 'Tropical Fruits'],
+      baseNotes: ['Vanilla', 'Musk', 'Sandalwood'],
+      idealSeasons: ['Spring', 'Summer', 'Autumn'],
+      keywords: ['yara', 'lattafa', 'يارا', 'لطافة', 'لطافه'],
+      isGulfHouse: true,
+    ),
+
+    // ── 11. أمواج (Amouage) [4] ─────────────────────────────────────────────
     CatalogFragrance(
       id: 'amouage_reflection_man',
       nameEn: 'Reflection Man',
@@ -603,6 +1087,7 @@ class GulfNicheCatalogService {
       brandAr: 'أمواج',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Rosemary', 'Red Pepper Berries', 'Bitter Orange Leaves'],
@@ -620,6 +1105,7 @@ class GulfNicheCatalogService {
       brandAr: 'أمواج',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Oregano', 'Pimento Berry', 'Bergamot'],
@@ -637,6 +1123,7 @@ class GulfNicheCatalogService {
       brandAr: 'أمواج',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Pear', 'Frankincense', 'Hazelnut'],
@@ -654,6 +1141,7 @@ class GulfNicheCatalogService {
       brandAr: 'أمواج',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Frankincense', 'Anise', 'Cardamom', 'Basil'],
@@ -664,7 +1152,7 @@ class GulfNicheCatalogService {
       isGulfHouse: true,
     ),
 
-    // ── زيرجوف (Xerjoff) ────────────────────────────────────────────────────
+    // ── 12. زيرجوف (Xerjoff) [4] ────────────────────────────────────────────
     CatalogFragrance(
       id: 'xerjoff_naxos',
       nameEn: 'XJ 1861 Naxos',
@@ -673,6 +1161,7 @@ class GulfNicheCatalogService {
       brandAr: 'زيرجوف',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Bergamot', 'Lemon', 'Lavender'],
@@ -689,6 +1178,7 @@ class GulfNicheCatalogService {
       brandAr: 'زيرجوف',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Palisander Rosewood', 'Lavender', 'Cinnamon', 'Apple'],
@@ -705,6 +1195,7 @@ class GulfNicheCatalogService {
       brandAr: 'زيرجوف',
       concentrationCode: 'EDP',
       familyHint: 'fresh_citrus',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF39A7B8,
       topNotes: ['Sicilian Orange', 'Calabrian Bergamot', 'Sicilian Lemon'],
@@ -721,6 +1212,7 @@ class GulfNicheCatalogService {
       brandAr: 'زيرجوف',
       concentrationCode: 'EDP',
       familyHint: 'fresh_citrus',
+      gender: 'unisex',
       defaultSizeMl: 50,
       liquidColorHex: 0xFF39A7B8,
       topNotes: ['Mint', 'Lemon', 'Basil', 'Thyme'],
@@ -730,7 +1222,7 @@ class GulfNicheCatalogService {
       keywords: ['torino21', 'torino 21', 'xerjoff', 'تورينو', 'تورينو 21', 'زيرجوف'],
     ),
 
-    // ── بارفان دو مارلي (Parfums de Marly) ──────────────────────────────────
+    // ── 13. بارفان دو مارلي (Parfums de Marly) [5] ──────────────────────────
     CatalogFragrance(
       id: 'pdm_layton',
       nameEn: 'Layton',
@@ -739,6 +1231,7 @@ class GulfNicheCatalogService {
       brandAr: 'بارفان دو مارلي',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 125,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Apple', 'Lavender', 'Bergamot', 'Mandarin'],
@@ -755,6 +1248,7 @@ class GulfNicheCatalogService {
       brandAr: 'بارفان دو مارلي',
       concentrationCode: 'EDP',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 125,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Cinnamon', 'Cardamom', 'Orange Blossom', 'Bergamot'],
@@ -771,6 +1265,7 @@ class GulfNicheCatalogService {
       brandAr: 'بارفان دو مارلي',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'men',
       defaultSizeMl: 125,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Clary Sage', 'Lavender', 'Bergamot'],
@@ -787,6 +1282,7 @@ class GulfNicheCatalogService {
       brandAr: 'بارفان دو مارلي',
       concentrationCode: 'EDP',
       familyHint: 'floral_musk',
+      gender: 'women',
       defaultSizeMl: 75,
       liquidColorHex: 0xFFB03A5B,
       topNotes: ['Lychee', 'Rhubarb', 'Bergamot', 'Nutmeg'],
@@ -795,8 +1291,25 @@ class GulfNicheCatalogService {
       idealSeasons: ['Spring', 'Summer'],
       keywords: ['delina', 'parfums de marly', 'pdm', 'ديلينا', 'مارلي'],
     ),
+    CatalogFragrance(
+      id: 'pdm_pegasus',
+      nameEn: 'Pegasus',
+      nameAr: 'بيجاسوس',
+      brandEn: 'Parfums de Marly',
+      brandAr: 'بارفان دو مارلي',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'men',
+      defaultSizeMl: 125,
+      liquidColorHex: 0xFFE6D59A,
+      topNotes: ['Heliotrope', 'Cumin', 'Bergamot'],
+      heartNotes: ['Bitter Almond', 'Lavender', 'Jasmine'],
+      baseNotes: ['Vanilla', 'Sandalwood', 'Amber'],
+      idealSeasons: ['Autumn', 'Winter', 'Spring'],
+      keywords: ['pegasus', 'parfums de marly', 'pdm', 'بيجاسوس', 'مارلي'],
+    ),
 
-    // ── أيقونات نيش وعالمية رائجة في الخليج ─────────────────────────────────
+    // ── 14. أيقونات النيش والعالمية الرائجة في الخليج [10] ──────────────────
     CatalogFragrance(
       id: 'creed_aventus',
       nameEn: 'Aventus',
@@ -805,6 +1318,7 @@ class GulfNicheCatalogService {
       brandAr: 'كريد',
       concentrationCode: 'EDP',
       familyHint: 'fresh_citrus',
+      gender: 'men',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFE6D59A,
       topNotes: ['Pineapple', 'Bergamot', 'Black Currant', 'Apple'],
@@ -821,6 +1335,7 @@ class GulfNicheCatalogService {
       brandAr: 'ميسون فرانسيس كوركدجيان',
       concentrationCode: 'Extrait',
       familyHint: 'amber_spicy',
+      gender: 'unisex',
       defaultSizeMl: 70,
       liquidColorHex: 0xFFC84B31,
       topNotes: ['Saffron', 'Jasmine'],
@@ -837,6 +1352,7 @@ class GulfNicheCatalogService {
       brandAr: 'ميسون فرانسيس كوركدجيان',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 70,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Bulgarian Rose', 'Violet'],
@@ -853,6 +1369,7 @@ class GulfNicheCatalogService {
       brandAr: 'نيشاني',
       concentrationCode: 'Extrait',
       familyHint: 'fresh_citrus',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFD4AF37,
       topNotes: ['Pineapple', 'Grapefruit', 'Bergamot'],
@@ -869,6 +1386,7 @@ class GulfNicheCatalogService {
       brandAr: 'إنيشيو',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 90,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Saffron', 'Nutmeg', 'Lavender'],
@@ -885,6 +1403,7 @@ class GulfNicheCatalogService {
       brandAr: 'لويس فويتون',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFF6B3E17,
       topNotes: ['Raspberry', 'Saffron'],
@@ -901,6 +1420,7 @@ class GulfNicheCatalogService {
       brandAr: 'توم فورد',
       concentrationCode: 'EDP',
       familyHint: 'woody_oud',
+      gender: 'unisex',
       defaultSizeMl: 100,
       liquidColorHex: 0xFFB8864B,
       topNotes: ['Cardamom', 'Rosewood', 'Sichuan Pepper'],
@@ -917,6 +1437,7 @@ class GulfNicheCatalogService {
       brandAr: 'ديور',
       concentrationCode: 'Extrait',
       familyHint: 'amber_spicy',
+      gender: 'men',
       defaultSizeMl: 60,
       liquidColorHex: 0xFF3C5388,
       topNotes: ['Nutmeg', 'Cinnamon', 'Cardamom', 'Grapefruit'],
@@ -925,14 +1446,46 @@ class GulfNicheCatalogService {
       idealSeasons: ['Autumn', 'Winter'],
       keywords: ['sauvage elixir', 'sauvage', 'dior', 'سوفاج الكسير', 'سوفاج', 'ديور'],
     ),
+    CatalogFragrance(
+      id: 'ysl_libre_intense',
+      nameEn: 'Libre Intense',
+      nameAr: 'ليبر إنتنس',
+      brandEn: 'Yves Saint Laurent',
+      brandAr: 'إيف سان لوران',
+      concentrationCode: 'EDP',
+      familyHint: 'floral_musk',
+      gender: 'women',
+      defaultSizeMl: 90,
+      liquidColorHex: 0xFFD9B24C,
+      topNotes: ['Tangerine', 'French Lavender', 'Bergamot'],
+      heartNotes: ['Orange Blossom', 'Jasmine Sambac', 'Orchid'],
+      baseNotes: ['Madagascar Vanilla', 'Tonka Bean', 'Ambergris', 'Vetiver'],
+      idealSeasons: ['Autumn', 'Winter', 'Spring'],
+      keywords: ['libre intense', 'libre', 'ysl', 'yves saint laurent', 'ليبر انتنس', 'ليبر', 'ايف سان لوران'],
+    ),
+    CatalogFragrance(
+      id: 'kilian_angels_share',
+      nameEn: 'Angels\' Share',
+      nameAr: 'أنجلز شير',
+      brandEn: 'Kilian',
+      brandAr: 'كيليان',
+      concentrationCode: 'EDP',
+      familyHint: 'amber_spicy',
+      gender: 'unisex',
+      defaultSizeMl: 50,
+      liquidColorHex: 0xFFB8864B,
+      topNotes: ['Cognac Accord', 'Cinnamon'],
+      heartNotes: ['Oak', 'Tonka Bean', 'Hazelnut'],
+      baseNotes: ['Vanilla', 'Praline', 'Sandalwood'],
+      idealSeasons: ['Autumn', 'Winter'],
+      keywords: ['angels share', 'angel share', 'kilian', 'انجلز شير', 'كيليان'],
+    ),
   ];
 
   /// Normalizes Arabic & Latin text for resilient offline OCR matching.
   static String normalize(String input) {
     var text = input.toLowerCase();
-    // Strip Arabic diacritics (Tashkeel) and Tatweel
     text = text.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '');
-    // Unify Arabic letter variants
     text = text
         .replaceAll('أ', 'ا')
         .replaceAll('إ', 'ا')
@@ -942,7 +1495,6 @@ class GulfNicheCatalogService {
         .replaceAll('ï', 'i')
         .replaceAll('é', 'e')
         .replaceAll('è', 'e');
-    // Keep Arabic letters, Latin letters, digits, and spaces
     text = text.replaceAll(RegExp(r'[^\u0600-\u06FFa-z0-9\s]'), ' ');
     text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     return text;
@@ -1014,7 +1566,7 @@ class GulfNicheCatalogService {
     return null;
   }
 
-  /// Looks up an exact barcode match; if not found, narrows suggestions by GS1 origin.
+  /// Looks up an exact barcode match.
   static CatalogMatchResult? matchByBarcode(String rawBarcode) {
     final cleaned = rawBarcode.replaceAll(RegExp(r'[^0-9]'), '');
     if (cleaned.isEmpty) return null;
@@ -1054,7 +1606,6 @@ class GulfNicheCatalogService {
       final normBrandEn = normalize(item.brandEn);
       final normBrandAr = normalize(item.brandAr);
 
-      // Strong full phrase matches
       if (normNameEn.length >= 3 && normalizedInput.contains(normNameEn)) {
         score += 75;
         matchType = 'ocr_exact';
@@ -1070,7 +1621,6 @@ class GulfNicheCatalogService {
         score += 30;
       }
 
-      // Keyword phrase & token overlap
       for (final kw in item.keywords) {
         final normKw = normalize(kw);
         if (normKw.length >= 3 && normalizedInput.contains(normKw)) {
@@ -1116,21 +1666,26 @@ class GulfNicheCatalogService {
     return scored.take(limit).toList(growable: false);
   }
 
-  /// Instant offline catalog search for quick-fill inside Add Perfume Sheet.
+  /// Instant offline catalog search with Gulf & gender filters.
   static List<CatalogFragrance> searchCatalog(
     String query, {
     bool gulfOnly = false,
+    String? genderFilter,
   }) {
-    final pool = gulfOnly
-        ? entries.where((e) => e.isGulfHouse).toList(growable: false)
-        : entries;
+    Iterable<CatalogFragrance> pool = entries;
+    if (gulfOnly) {
+      pool = pool.where((e) => e.isGulfHouse);
+    }
+    if (genderFilter != null && genderFilter.isNotEmpty) {
+      pool = pool.where((e) => e.gender == genderFilter);
+    }
 
     final q = normalize(query);
-    if (q.isEmpty) return pool;
+    if (q.isEmpty) return pool.toList(growable: false);
 
     return pool.where((item) {
       final haystack = normalize(
-        '${item.nameEn} ${item.nameAr} ${item.brandEn} ${item.brandAr} ${item.keywords.join(' ')}',
+        '${item.nameEn} ${item.nameAr} ${item.brandEn} ${item.brandAr} ${item.keywords.join(' ')} ${item.topNotes.join(' ')} ${item.baseNotes.join(' ')}',
       );
       return haystack.contains(q);
     }).toList(growable: false);
