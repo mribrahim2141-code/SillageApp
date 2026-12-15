@@ -1,4 +1,4 @@
-/// Centralized bilingual UI string catalog (Arabic RTL default + English LTR).
+/// Centralized bilingual UI string catalog for ATRA | عَطْرَا (Arabic RTL default + English LTR).
 class AppStrings {
   const AppStrings({required this.isArabic});
 
@@ -7,9 +7,9 @@ class AppStrings {
   String t(String ar, String en) => isArabic ? ar : en;
 
   // Brand
-  String get appTitle => t('سيّاج', 'SILLAGE');
+  String get appTitle => t('عَطْرَا', 'ATRA');
   String get appSubtitle =>
-      t('خزانة العطور الفاخرة ومختبر الدمج', 'Haute Parfumerie Wardrobe & Layer Lab');
+      t('خزانة العطور الفاخرة ومختبر التطيّب', 'Haute Parfumerie Wardrobe & Layer Lab');
 
   // Navigation Tabs
   String get navWardrobe => t('الخزانة', 'Wardrobe');
@@ -68,7 +68,7 @@ class AppStrings {
     'The signature personality that blooms from 15 minutes to 4 hours.',
   );
   String get baseTierDesc => t(
-    'الجزيئات الأثقل التي تمنح الثبات الطويل وتصنع أثر السيّاج.',
+    'الجزيئات الأثقل التي تمنح الثبات الطويل وتصنع أثر الفوحان.',
     'Deep anchor molecules that define longevity and sillage trail.',
   );
   String get idealSeasons => t('المواسم المثالية', 'Ideal Seasons');
@@ -173,10 +173,10 @@ class AppStrings {
   );
   String get resetCompleteMessage =>
       t('تمت استعادة الخزانة الافتراضية بنجاح.', 'Default wardrobe restored.');
-  String get aboutTitle => t('عن تطبيق سيّاج', 'About SILLAGE');
+  String get aboutTitle => t('عن تطبيق عَطْرَا', 'About ATRA');
   String get aboutBody => t(
-    'سيّاج (SILLAGE) يعمل 100% دون اتصال بالإنترنت عبر قاعدة بيانات SQLite محلية، مع محرك دمج عطري حتمي وتوافق كامل مع قارئات الشاشة.',
-    'SILLAGE runs 100% offline with local SQLite storage, a deterministic olfactory layering engine, and full screen-reader accessibility.',
+    'عَطْرَا (ATRA) يعمل 100% دون اتصال بالإنترنت عبر قاعدة بيانات SQLite محلية، مع محرك دمج عطري حتمي ومختبر التطيّب الخليجي وتوافق كامل مع قارئات الشاشة.',
+    'ATRA runs 100% offline with local SQLite storage, a deterministic olfactory layering engine, Gulf perfuming rituals, and full screen-reader accessibility.',
   );
   String get statsRecipes => t('التوليفات', 'Recipes');
   String get statsWears => t('الاستخدامات', 'Wears');
