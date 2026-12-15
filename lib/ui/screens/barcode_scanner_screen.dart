@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../data/services/gulf_niche_catalog_service.dart';
+import '../widgets/catalog_quick_pick_sheet.dart';
+
 class ScannedPerfumeMatch {
   final String barcode;
   final String? nameEn;
@@ -17,21 +20,19 @@ class ScannedPerfumeMatch {
   });
 }
 
-class _CatalogEntry {
+class _ExactBarcodeEntry {
   final String barcode;
   final String nameEn;
   final String nameAr;
   final String brandEn;
   final String brandAr;
-  final String category; // Designer, Niche, Gulf
 
-  const _CatalogEntry({
+  const _ExactBarcodeEntry({
     required this.barcode,
     required this.nameEn,
     required this.nameAr,
     required this.brandEn,
     required this.brandAr,
-    required this.category,
   });
 }
 
@@ -48,382 +49,339 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
+
   bool _hasScanned = false;
   bool _torchOn = false;
+  String? _detectedUnknownBarcode;
+  BarcodeOriginHint? _detectedOrigin;
 
-  static const List<_CatalogEntry> _catalog = [
+  static const List<_ExactBarcodeEntry> _exactBarcodes = [
     // --- Global Designer ---
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3348901486385',
       nameEn: 'Sauvage Eau de Parfum',
       nameAr: 'سوفاج أو دو بارفان',
       brandEn: 'Dior',
       brandAr: 'ديور',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3348901567572',
       nameEn: 'Sauvage Elixir',
-      nameAr: 'سوفاج إليكسير',
+      nameAr: 'سوفاج إلكسير',
       brandEn: 'Dior',
       brandAr: 'ديور',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3348901484589',
       nameEn: 'Dior Homme Intense',
       nameAr: 'ديور أوم إنتنس',
       brandEn: 'Dior',
       brandAr: 'ديور',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3145891073607',
       nameEn: 'Bleu de Chanel EDP',
       nameAr: 'بلو دو شانيل',
       brandEn: 'Chanel',
       brandAr: 'شانيل',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3145891236309',
       nameEn: 'Allure Homme Sport Eau Extrême',
       nameAr: 'ألور أوم سبورت أو إكستريم',
       brandEn: 'Chanel',
       brandAr: 'شانيل',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3614272050358',
       nameEn: 'Y Eau de Parfum',
       nameAr: 'واي أو دو بارفان',
       brandEn: 'Yves Saint Laurent',
       brandAr: 'إيف سان لوران',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3365440378605',
       nameEn: "La Nuit de L'Homme",
       nameAr: 'لا نوي دو لوم',
       brandEn: 'Yves Saint Laurent',
       brandAr: 'إيف سان لوران',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3614272648425',
-      nameEn: 'Libre Eau de Parfum',
-      nameAr: 'ليبر أو دو بارفان',
+      nameEn: 'Libre Intense',
+      nameAr: 'ليبر إنتنس',
       brandEn: 'Yves Saint Laurent',
       brandAr: 'إيف سان لوران',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3614272225718',
       nameEn: 'Stronger With You Intensely',
       nameAr: 'سترونجر ويذ يو إنتنسلي',
       brandEn: 'Emporio Armani',
       brandAr: 'إمبوريو أرماني',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3614273954136',
       nameEn: 'Acqua di Giò Parfum',
       nameAr: 'أكوا دي جيو بارفان',
       brandEn: 'Giorgio Armani',
       brandAr: 'جورجيو أرماني',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '8011003861224',
       nameEn: 'Eros Eau de Parfum',
       nameAr: 'إيروس أو دو بارفان',
       brandEn: 'Versace',
       brandAr: 'فرزاتشي',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '8435415032315',
       nameEn: 'Le Male Le Parfum',
       nameAr: 'لو مال لو بارفان',
       brandEn: 'Jean Paul Gaultier',
       brandAr: 'جان بول غوتييه',
-      category: 'Designer',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3346470130548',
       nameEn: "L'Homme Idéal EDP",
       nameAr: 'لوم إيديال أو دو بارفان',
       brandEn: 'Guerlain',
       brandAr: 'جيرلان',
-      category: 'Designer',
     ),
 
     // --- Global Niche ---
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3508441001114',
       nameEn: 'Aventus',
       nameAr: 'أفينتوس',
       brandEn: 'Creed',
       brandAr: 'كريد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3508441001053',
       nameEn: 'Silver Mountain Water',
       nameAr: 'سلفر ماونتن ووتر',
       brandEn: 'Creed',
       brandAr: 'كريد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700559603116',
       nameEn: 'Baccarat Rouge 540',
       nameAr: 'باكارا روج 540',
       brandEn: 'Maison Francis Kurkdjian',
-      brandAr: 'مايسون فرانسيس كوركدجيان',
-      category: 'Niche',
+      brandAr: 'ميسون فرانسيس كوركدجيان',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700559602485',
       nameEn: 'Oud Satin Mood',
       nameAr: 'عود ساتان مود',
       brandEn: 'Maison Francis Kurkdjian',
-      brandAr: 'مايسون فرانسيس كوركدجيان',
-      category: 'Niche',
+      brandAr: 'ميسون فرانسيس كوركدجيان',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '888066000536',
       nameEn: 'Oud Wood',
       nameAr: 'عود وود',
       brandEn: 'Tom Ford',
       brandAr: 'توم فورد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '888066000512',
       nameEn: 'Tuscan Leather',
       nameAr: 'توسكان ليذر',
       brandEn: 'Tom Ford',
       brandAr: 'توم فورد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '888066000451',
       nameEn: 'Tobacco Vanille',
       nameAr: 'توباكو فانيلا',
       brandEn: 'Tom Ford',
       brandAr: 'توم فورد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '888066075145',
       nameEn: 'Ombré Leather',
       nameAr: 'أومبري ليذر',
       brandEn: 'Tom Ford',
       brandAr: 'توم فورد',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700578518002',
       nameEn: 'Layton',
       nameAr: 'لايتون',
       brandEn: 'Parfums de Marly',
       brandAr: 'بارفان دو مارلي',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700578503848',
       nameEn: 'Althaïr',
-      nameAr: 'ألتير',
+      nameAr: 'ألثير',
       brandEn: 'Parfums de Marly',
       brandAr: 'بارفان دو مارلي',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700578502636',
       nameEn: 'Haltane',
       nameAr: 'هالتان',
       brandEn: 'Parfums de Marly',
       brandAr: 'بارفان دو مارلي',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '8033488155070',
       nameEn: 'XJ 1861 Naxos',
-      nameAr: 'ناكسوس 1861',
+      nameAr: 'ناكسوس',
       brandEn: 'Xerjoff',
       brandAr: 'زيرجوف',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '8033488156169',
       nameEn: 'Erba Pura',
       nameAr: 'إيربا بورا',
       brandEn: 'Xerjoff',
       brandAr: 'زيرجوف',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3701415900011',
       nameEn: 'Oud for Greatness',
       nameAr: 'عود فور جريتنس',
       brandEn: 'Initio Parfums Privés',
       brandAr: 'إنيشيو',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3700578521002',
       nameEn: 'Side Effect',
       nameAr: 'سايد إفكت',
       brandEn: 'Initio Parfums Privés',
       brandAr: 'إنيشيو',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '701666310020',
       nameEn: 'Reflection Man',
-      nameAr: 'ريفلكشن مان',
+      nameAr: 'ريفليكشن مان',
       brandEn: 'Amouage',
       brandAr: 'أمواج',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '701666311027',
       nameEn: 'Interlude Man',
       nameAr: 'إنترلود مان',
       brandEn: 'Amouage',
       brandAr: 'أمواج',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '8681008055067',
       nameEn: 'Hacivat',
       nameAr: 'هاشيفات',
       brandEn: 'Nishane',
       brandAr: 'نيشاني',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '3760265190027',
       nameEn: 'Cedrat Boise',
       nameAr: 'سيدرات بوازيه',
       brandEn: 'Mancera',
       brandAr: 'مانسيرا',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: 'LV-OMBRE-NOMADE',
       nameEn: 'Ombre Nomade',
       nameAr: 'أومبري نوماد',
       brandEn: 'Louis Vuitton',
       brandAr: 'لويس فويتون',
-      category: 'Niche',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: 'LV-IMAGINATION',
       nameEn: 'Imagination',
       nameAr: 'إيماجينيشن',
       brandEn: 'Louis Vuitton',
       brandAr: 'لويس فويتون',
-      category: 'Niche',
     ),
 
     // --- Gulf & Middle Eastern Houses ---
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6281101820014',
       nameEn: 'Kalemat',
       nameAr: 'كلمات',
       brandEn: 'Arabian Oud',
       brandAr: 'العربية للعود',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6281101820120',
       nameEn: 'Resala',
       nameAr: 'رسالة',
       brandEn: 'Arabian Oud',
       brandAr: 'العربية للعود',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6281101820458',
       nameEn: 'Diwan',
       nameAr: 'ديوان',
       brandEn: 'Arabian Oud',
       brandAr: 'العربية للعود',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6281102000118',
       nameEn: 'Body Musk',
       nameAr: 'مسك الجسم',
       brandEn: 'Abdul Samad Al Qurashi',
       brandAr: 'عبدالصمد القرشي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6281102000255',
       nameEn: 'Safari Extreme',
       nameAr: 'سفاري إكستريم',
       brandEn: 'Abdul Samad Al Qurashi',
       brandAr: 'عبدالصمد القرشي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6287018650012',
-      nameEn: 'Dominican Tobacco',
-      nameAr: 'توباكو الدومينيكان',
+      nameEn: 'Spanish Tobacco',
+      nameAr: 'توباكو سبانش',
       brandEn: 'Ibrahim Al Qurashi',
       brandAr: 'إبراهيم القرشي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6287018650029',
-      nameEn: 'French Tobacco',
-      nameAr: 'توباكو الفرنسي',
+      nameEn: 'Arabian Tobacco',
+      nameAr: 'أرابيان توباكو',
       brandEn: 'Ibrahim Al Qurashi',
       brandAr: 'إبراهيم القرشي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6287018650036',
       nameEn: 'Blue Oud',
-      nameAr: 'بلو عود',
+      nameAr: 'العود الأزرق',
       brandEn: 'Ibrahim Al Qurashi',
       brandAr: 'إبراهيم القرشي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6287025110011',
       nameEn: 'Wild Colt',
       nameAr: 'وايلد كولت',
       brandEn: 'Assaf',
       brandAr: 'عساف',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6287022100334',
       nameEn: 'Reef 33',
       nameAr: 'ريف 33',
       brandEn: 'Reef Perfumes',
       brandAr: 'ريف للعطور',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '614514331018',
       nameEn: 'Hawas for Him',
-      nameAr: 'هوس',
+      nameAr: 'هوس للرجال',
       brandEn: 'Rasasi',
       brandAr: 'الرصاصي',
-      category: 'Gulf',
     ),
-    _CatalogEntry(
+    _ExactBarcodeEntry(
       barcode: '6291108737194',
       nameEn: 'Khamrah',
       nameAr: 'خمرة',
       brandEn: 'Lattafa',
       brandAr: 'لطافة',
-      category: 'Gulf',
     ),
   ];
 
@@ -436,318 +394,295 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   void _onDetect(BarcodeCapture capture) {
     if (_hasScanned) return;
     for (final barcode in capture.barcodes) {
-      final raw = barcode.rawValue;
-      if (raw != null && raw.isNotEmpty) {
+      final raw = barcode.rawValue?.trim();
+      if (raw == null || raw.isEmpty) continue;
+
+      // 1. Check ATRA's central Gulf & Niche catalog
+      final centralMatch = GulfNicheCatalogService.matchByBarcode(raw);
+      if (centralMatch != null) {
         _hasScanned = true;
-        _CatalogEntry? match;
-        for (final entry in _catalog) {
-          if (entry.barcode == raw) {
-            match = entry;
-            break;
-          }
-        }
+        final f = centralMatch.fragrance;
         Navigator.of(context).pop(
           ScannedPerfumeMatch(
             barcode: raw,
-            nameEn: match?.nameEn,
-            nameAr: match?.nameAr,
-            brandEn: match?.brandEn,
-            brandAr: match?.brandAr,
+            nameEn: f.nameEn,
+            nameAr: f.nameAr,
+            brandEn: f.brandEn,
+            brandAr: f.brandAr,
           ),
         );
-        break;
+        return;
       }
+
+      // 2. Check exact EAN/UPC reference table
+      for (final entry in _exactBarcodes) {
+        if (entry.barcode == raw) {
+          _hasScanned = true;
+          Navigator.of(context).pop(
+            ScannedPerfumeMatch(
+              barcode: raw,
+              nameEn: entry.nameEn,
+              nameAr: entry.nameAr,
+              brandEn: entry.brandEn,
+              brandAr: entry.brandAr,
+            ),
+          );
+          return;
+        }
+      }
+
+      // 3. Unknown barcode: show live GS1 origin hint & ATRA Library shortcut
+      if (_detectedUnknownBarcode != raw) {
+        setState(() {
+          _detectedUnknownBarcode = raw;
+          _detectedOrigin =
+              GulfNicheCatalogService.detectOriginFromBarcode(raw);
+        });
+      }
+      break;
     }
   }
 
-  Future<void> _openQuickCatalogSheet() async {
-    final isAr = widget.isArabic;
-    final selected = await showModalBottomSheet<_CatalogEntry>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF141419),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        String query = '';
-        String selectedCategory = 'ALL';
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final filtered = _catalog.where((item) {
-              final catOk =
-                  selectedCategory == 'ALL' || item.category == selectedCategory;
-              if (!catOk) return false;
-              if (query.trim().isEmpty) return true;
-              final q = query.trim().toLowerCase();
-              return item.nameEn.toLowerCase().contains(q) ||
-                  item.nameAr.contains(q) ||
-                  item.brandEn.toLowerCase().contains(q) ||
-                  item.brandAr.contains(q);
-            }).toList();
-
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.82,
-              maxChildSize: 0.94,
-              minChildSize: 0.5,
-              builder: (_, scrollController) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        isAr
-                            ? 'كتالوج العطور العالمية والخليجية (${_catalog.length})'
-                            : 'Global & Gulf Catalog (${_catalog.length})',
-                        style: const TextStyle(
-                          color: Color(0xFFF5F2EB),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        style: const TextStyle(color: Color(0xFFF5F2EB)),
-                        decoration: InputDecoration(
-                          hintText: isAr
-                              ? 'ابحث بالاسم أو الدار (مثال: ديور، القرشي، كريد)...'
-                              : 'Search by name or house (Dior, Creed, Qurashi)...',
-                          hintStyle: const TextStyle(color: Color(0xFFA39E93)),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            color: Color(0xFFD4AF37),
-                          ),
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.06),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        onChanged: (v) => setSheetState(() => query = v),
-                      ),
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildCategoryChip(
-                              label: isAr ? 'الكل' : 'All',
-                              value: 'ALL',
-                              current: selectedCategory,
-                              onTap: (v) =>
-                                  setSheetState(() => selectedCategory = v),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildCategoryChip(
-                              label: isAr ? 'خليجية وعربية' : 'Gulf & Oriental',
-                              value: 'Gulf',
-                              current: selectedCategory,
-                              onTap: (v) =>
-                                  setSheetState(() => selectedCategory = v),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildCategoryChip(
-                              label: isAr ? 'نيش عالمي' : 'Niche',
-                              value: 'Niche',
-                              current: selectedCategory,
-                              onTap: (v) =>
-                                  setSheetState(() => selectedCategory = v),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildCategoryChip(
-                              label: isAr ? 'ديزاينر' : 'Designer',
-                              value: 'Designer',
-                              current: selectedCategory,
-                              onTap: (v) =>
-                                  setSheetState(() => selectedCategory = v),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: ListView.separated(
-                          controller: scrollController,
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const Divider(
-                            color: Colors.white10,
-                            height: 1,
-                          ),
-                          itemBuilder: (_, index) {
-                            final item = filtered[index];
-                            return ListTile(
-                              title: Text(
-                                isAr ? item.nameAr : item.nameEn,
-                                style: const TextStyle(
-                                  color: Color(0xFFF5F2EB),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text(
-                                isAr
-                                    ? '${item.brandAr} • ${item.nameEn}'
-                                    : '${item.brandEn} • ${item.nameAr}',
-                                style: const TextStyle(
-                                  color: Color(0xFFA39E93),
-                                  fontSize: 12,
-                                ),
-                              ),
-                              trailing: const Icon(
-                                Icons.add_circle_outline_rounded,
-                                color: Color(0xFFD4AF37),
-                              ),
-                              onTap: () => Navigator.of(sheetContext).pop(item),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
+  Future<void> _openAtraLibrary({bool gulfOnly = false}) async {
+    final picked = await CatalogQuickPickSheet.show(
+      context,
+      isArabic: widget.isArabic,
+      initialGulfOnly: gulfOnly,
     );
-
-    if (selected != null && mounted) {
+    if (picked != null && mounted) {
       _hasScanned = true;
       Navigator.of(context).pop(
         ScannedPerfumeMatch(
-          barcode: selected.barcode,
-          nameEn: selected.nameEn,
-          nameAr: selected.nameAr,
-          brandEn: selected.brandEn,
-          brandAr: selected.brandAr,
+          barcode: _detectedUnknownBarcode ?? picked.id,
+          nameEn: picked.nameEn,
+          nameAr: picked.nameAr,
+          brandEn: picked.brandEn,
+          brandAr: picked.brandAr,
         ),
       );
     }
   }
 
-  Widget _buildCategoryChip({
-    required String label,
-    required String value,
-    required String current,
-    required ValueChanged<String> onTap,
-  }) {
-    final active = value == current;
-    return ChoiceChip(
-      label: Text(label),
-      selected: active,
-      selectedColor: const Color(0xFFD4AF37),
-      backgroundColor: Colors.white.withValues(alpha: 0.08),
-      labelStyle: TextStyle(
-        color: active ? const Color(0xFF0A0A0D) : const Color(0xFFF5F2EB),
-        fontWeight: FontWeight.w600,
-      ),
-      onSelected: (_) => onTap(value),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final title = widget.isArabic ? 'مسح باركود العطر' : 'Scan Perfume Barcode';
-    final hint = widget.isArabic
-        ? 'وجّه الكاميرا نحو باركود علبة العطر'
+    final isAr = widget.isArabic;
+    final catalogCount = GulfNicheCatalogService.entries.length;
+    final title = isAr ? 'مسح باركود العطر' : 'Scan Perfume Barcode';
+    final hint = isAr
+        ? 'وجّه الكاميرا نحو باركود علبة العطر للمطابقة الفورية'
         : 'Align the perfume box barcode inside the frame';
-    final catalogBtn = widget.isArabic
-        ? 'اختر من الكتالوج (${_catalog.length} عطر عالمي وخليجي)'
-        : 'Pick from Catalog (${_catalog.length} Perfumes)';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: const Color(0xFFF5F2EB),
-        title: Text(title),
-        actions: [
-          IconButton(
-            icon: Icon(_torchOn ? Icons.flash_on : Icons.flash_off),
-            color: const Color(0xFFD4AF37),
-            onPressed: () {
-              _controller.toggleTorch();
-              setState(() => _torchOn = !_torchOn);
-            },
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-          ),
-          Center(
-            child: Container(
-              width: 260,
-              height: 160,
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFD4AF37), width: 2),
-                borderRadius: BorderRadius.circular(20),
+    return Directionality(
+      textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B0A0E),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: const Color(0xFFF6F3EC),
+          title: Text(title),
+          actions: [
+            IconButton(
+              icon: Icon(_torchOn ? Icons.flash_on : Icons.flash_off),
+              color: const Color(0xFFD9B24C),
+              onPressed: () {
+                _controller.toggleTorch();
+                setState(() => _torchOn = !_torchOn);
+              },
+            ),
+          ],
+        ),
+        body: Stack(
+          children: [
+            MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+            ),
+            Center(
+              child: Container(
+                width: 266,
+                height: 164,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: const Color(0xFFD9B24C),
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                ),
               ),
             ),
-          ),
-          Positioned(
-            bottom: 32,
-            left: 20,
-            right: 20,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xCC0A0A0D),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0x4DD4AF37)),
-                  ),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFF5F2EB),
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _openQuickCatalogSheet,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFD4AF37),
-                      foregroundColor: const Color(0xFF0A0A0D),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+            Positioned(
+              bottom: 28,
+              left: 20,
+              right: 20,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_detectedUnknownBarcode != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xEB15131A),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFFD9B24C).withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.qr_code_2_rounded,
+                                color: Color(0xFFEAD07A),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  isAr
+                                      ? 'تم التقاط الباركود: $_detectedUnknownBarcode'
+                                      : 'Barcode detected: $_detectedUnknownBarcode',
+                                  style: const TextStyle(
+                                    color: Color(0xFFF6F3EC),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_detectedOrigin != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              isAr
+                                  ? 'المنشأ: ${_detectedOrigin!.countryAr}'
+                                  : 'Origin: ${_detectedOrigin!.countryEn}',
+                              style: const TextStyle(
+                                color: Color(0xFFEAD07A),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () => _openAtraLibrary(
+                                    gulfOnly:
+                                        _detectedOrigin?.isGulfOrigin ?? false,
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFD9B24C),
+                                    foregroundColor: const Color(0xFF0B0A0E),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    (_detectedOrigin?.isGulfOrigin ?? false)
+                                        ? (isAr
+                                            ? 'تصفح الدور الخليجية'
+                                            : 'Browse Gulf Houses')
+                                        : (isAr
+                                            ? 'اختر من مكتبة عَطْرَا'
+                                            : 'Pick in ATRA Library'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: () {
+                                  _hasScanned = true;
+                                  Navigator.of(context).pop(
+                                    ScannedPerfumeMatch(
+                                      barcode: _detectedUnknownBarcode!,
+                                    ),
+                                  );
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFEAD07A),
+                                  side: const BorderSide(
+                                    color: Color(0xFFD9B24C),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                child: Text(
+                                  isAr ? 'إدخال يدوي' : 'Manual',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    icon: const Icon(Icons.menu_book_rounded),
-                    label: Text(
-                      catalogBtn,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    const SizedBox(height: 10),
+                  ] else ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC0B0A0E),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0x55D9B24C),
+                        ),
+                      ),
+                      child: Text(
+                        hint,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFFF6F3EC),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openAtraLibrary(),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFD9B24C),
+                        foregroundColor: const Color(0xFF0B0A0E),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.menu_book_rounded),
+                      label: Text(
+                        isAr
+                            ? 'مكتبة عَطْرَا الجاهزة ($catalogCount عطراً خليجياً ونيش)'
+                            : 'ATRA Quick Library ($catalogCount Gulf & Niche)',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
