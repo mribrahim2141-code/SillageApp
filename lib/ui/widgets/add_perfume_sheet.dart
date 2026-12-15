@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/gulf_niche_catalog_service.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/perfume.dart';
 import '../../l10n/note_translations.dart';
@@ -7,8 +8,10 @@ import '../screens/barcode_scanner_screen.dart';
 import '../screens/ocr_scanner_screen.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
+import 'catalog_quick_pick_sheet.dart';
 
-/// Modal bottom sheet allowing users to add a new fragrance to their SQLite wardrobe.
+/// Modal bottom sheet allowing users to add a new fragrance to their SQLite wardrobe
+/// via ATRA's 75-scent offline Gulf & Niche library, Barcode scanner, Camera OCR, or manual entry.
 class AddPerfumeSheet extends StatefulWidget {
   const AddPerfumeSheet({super.key});
 
@@ -35,6 +38,9 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
   bool _isSaving = false;
   String? _scanFeedback;
   bool _scanMatched = false;
+  bool _showCatalogShortcutInFeedback = false;
+  String _quickCatalogQuery = '';
+  bool _quickCatalogGulfOnly = false;
 
   static const List<(int hex, String nameEn, String nameAr)> _liquidSwatches = [
     (0xFFD4AF37, 'Amber Gold', 'ذهبي عنبري'),
@@ -47,7 +53,12 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     (0xFF3C5388, 'Midnight Indigo', 'نيلي ليلي'),
   ];
 
-  static const List<String> _allSeasons = ['Spring', 'Summer', 'Autumn', 'Winter'];
+  static const List<String> _allSeasons = [
+    'Spring',
+    'Summer',
+    'Autumn',
+    'Winter',
+  ];
 
   @override
   void dispose() {
@@ -63,6 +74,103 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     super.dispose();
   }
 
+  OlfactoryFamily _mapFamilyHint(String hint) {
+    switch (hint.trim().toLowerCase()) {
+      case 'woody_oud':
+        return OlfactoryFamily.woodyOud;
+      case 'amber_spicy':
+        return OlfactoryFamily.amberOriental;
+      case 'floral_musk':
+        return OlfactoryFamily.floral;
+      case 'fresh_citrus':
+        return OlfactoryFamily.citrus;
+      case 'spicy':
+        return OlfactoryFamily.spicy;
+      case 'aromatic':
+        return OlfactoryFamily.aromatic;
+      case 'leather':
+        return OlfactoryFamily.leather;
+      case 'gourmand':
+        return OlfactoryFamily.gourmand;
+      default:
+        return OlfactoryFamily.fromCode(hint);
+    }
+  }
+
+  int _resolveSwatchColor(int rawHex) {
+    for (final swatch in _liquidSwatches) {
+      if (swatch.$1 == rawHex) return rawHex;
+    }
+    return 0xFFD4AF37;
+  }
+
+  void _applyCatalogFragrance(
+    CatalogFragrance item, {
+    required String feedback,
+    PerfumeConcentration? concentrationOverride,
+  }) {
+    setState(() {
+      _nameEnController.text = item.nameEn;
+      _nameArController.text = item.nameAr;
+      _brandEnController.text = item.brandEn;
+      _brandArController.text = item.brandAr;
+      _concentration = concentrationOverride ??
+          PerfumeConcentration.fromCode(item.concentrationCode);
+      _family = _mapFamilyHint(item.familyHint);
+      _sizeController.text = item.defaultSizeMl.toString();
+      _remainingController.text = item.defaultSizeMl.toString();
+      _selectedColorHex = _resolveSwatchColor(item.liquidColorHex);
+      _selectedSeasons
+        ..clear()
+        ..addAll(
+          item.idealSeasons.isNotEmpty
+              ? item.idealSeasons
+              : const ['Autumn', 'Winter'],
+        );
+      _topNotesController.text = item.topNotes.join(', ');
+      _heartNotesController.text = item.heartNotes.join(', ');
+      _baseNotesController.text = item.baseNotes.join(', ');
+      _scanMatched = true;
+      _scanFeedback = feedback;
+      _showCatalogShortcutInFeedback = false;
+      _quickCatalogQuery = '';
+      _quickCatalogGulfOnly = false;
+    });
+  }
+
+  PerfumeConcentration? _parseConcentrationHint(String? rawHint) {
+    if (rawHint == null || rawHint.trim().isEmpty) return null;
+    final hint = rawHint.trim().toLowerCase();
+    for (final c in PerfumeConcentration.values) {
+      if (c.name.toLowerCase().contains(hint) ||
+          c.code.toLowerCase().contains(hint)) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openCatalogQuickPick(
+    bool isArabic, {
+    String initialQuery = '',
+    bool gulfOnly = false,
+  }) async {
+    final picked = await CatalogQuickPickSheet.show(
+      context,
+      isArabic: isArabic,
+      initialQuery: initialQuery,
+      initialGulfOnly: gulfOnly,
+    );
+    if (picked == null || !mounted) return;
+
+    _applyCatalogFragrance(
+      picked,
+      feedback: isArabic
+          ? 'تمت تعبئة بيانات (${picked.nameAr}) والهرم العطري بالكامل من مكتبة عَطْرَا'
+          : 'Auto-filled (${picked.nameEn}) & full olfactory pyramid from ATRA Library',
+    );
+  }
+
   Future<void> _openBarcodeScanner(bool isArabic) async {
     final result = await Navigator.of(context).push<ScannedPerfumeMatch>(
       MaterialPageRoute(
@@ -71,21 +179,71 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     );
     if (result == null || !mounted) return;
 
-    setState(() {
-      if (result.nameEn != null && result.nameEn!.isNotEmpty) {
+    // 1. Direct barcode match in ATRA's offline Gulf & Niche catalog
+    final catalogBarcodeMatch =
+        GulfNicheCatalogService.matchByBarcode(result.barcode);
+    if (catalogBarcodeMatch != null) {
+      final f = catalogBarcodeMatch.fragrance;
+      _applyCatalogFragrance(
+        f,
+        feedback: isArabic
+            ? 'تمت مطابقة الباركود تلقائياً (${f.nameAr} • ${result.barcode})'
+            : 'Barcode matched in ATRA Library (${f.nameEn} • ${result.barcode})',
+      );
+      return;
+    }
+
+    // 2. Scanner returned a name/brand — enrich full notes & metadata from ATRA catalog
+    if (result.nameEn != null && result.nameEn!.isNotEmpty) {
+      final combined = [
+        result.nameEn ?? '',
+        result.nameAr ?? '',
+        result.brandEn ?? '',
+        result.brandAr ?? '',
+      ].join(' ');
+      final enriched =
+          GulfNicheCatalogService.matchFromOcrText(combined, limit: 1);
+      if (enriched.isNotEmpty && enriched.first.confidence >= 45) {
+        final f = enriched.first.fragrance;
+        _applyCatalogFragrance(
+          f,
+          feedback: isArabic
+              ? 'تم التعرف على (${f.nameAr}) وتعبئة هرمه العطري (${result.barcode})'
+              : 'Matched (${f.nameEn}) & enriched full notes (${result.barcode})',
+        );
+        return;
+      }
+
+      setState(() {
         _nameEnController.text = result.nameEn!;
         _nameArController.text = result.nameAr ?? result.nameEn!;
         _brandEnController.text = result.brandEn ?? '';
         _brandArController.text = result.brandAr ?? result.brandEn ?? '';
         _scanMatched = true;
+        _showCatalogShortcutInFeedback = false;
         _scanFeedback = isArabic
             ? 'تم التعرف على العطر تلقائياً (${result.barcode})'
             : 'Perfume matched automatically (${result.barcode})';
-      } else {
-        _scanMatched = false;
+      });
+      return;
+    }
+
+    // 3. Unknown barcode — detect GS1 country origin and offer filtered ATRA Library pick
+    final origin =
+        GulfNicheCatalogService.detectOriginFromBarcode(result.barcode);
+    setState(() {
+      _scanMatched = false;
+      _showCatalogShortcutInFeedback = true;
+      _quickCatalogQuery = '';
+      _quickCatalogGulfOnly = origin?.isGulfOrigin ?? false;
+      if (origin != null) {
         _scanFeedback = isArabic
-            ? 'تم مسح الباركود (${result.barcode}) — أكمل بيانات العطر أدناه'
-            : 'Barcode scanned (${result.barcode}) — enter details below';
+            ? 'الباركود (${result.barcode}) • المنشأ: ${origin.countryAr} — اختره سريعاً من مكتبة عَطْرَا أو أكمله يدوياً'
+            : 'Barcode (${result.barcode}) • Origin: ${origin.countryEn} — pick from ATRA Library or enter manually';
+      } else {
+        _scanFeedback = isArabic
+            ? 'تم مسح الباركود (${result.barcode}) — اختر العطر من مكتبة عَطْرَا أو أكمل بياناته أدناه'
+            : 'Barcode scanned (${result.barcode}) — pick from ATRA Library or enter details below';
       }
     });
   }
@@ -98,6 +256,29 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
     );
     if (result == null || !mounted) return;
 
+    final parsedConc = _parseConcentrationHint(result.concentrationHint);
+    final combinedOcr = [
+      result.nameEn,
+      result.nameAr,
+      result.brandEn,
+      result.brandAr,
+    ].join(' ').trim();
+
+    final matches =
+        GulfNicheCatalogService.matchFromOcrText(combinedOcr, limit: 1);
+
+    if (matches.isNotEmpty && matches.first.confidence >= 45) {
+      final f = matches.first.fragrance;
+      _applyCatalogFragrance(
+        f,
+        concentrationOverride: parsedConc,
+        feedback: isArabic
+            ? 'تمت مطابقة الزجاجة (${f.nameAr} — ثقة ${matches.first.confidence}%) وتعبئة الهرم العطري بالكامل'
+            : 'OCR matched (${f.nameEn} — ${matches.first.confidence}% confidence) with full notes',
+      );
+      return;
+    }
+
     setState(() {
       _nameEnController.text = result.nameEn;
       _nameArController.text = result.nameAr;
@@ -105,20 +286,17 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
         _brandEnController.text = result.brandEn;
         _brandArController.text = result.brandAr;
       }
-      if (result.concentrationHint != null) {
-        final hint = result.concentrationHint!.toLowerCase();
-        for (final c in PerfumeConcentration.values) {
-          if (c.name.toLowerCase().contains(hint) ||
-              c.code.toLowerCase().contains(hint)) {
-            _concentration = c;
-            break;
-          }
-        }
+      if (parsedConc != null) {
+        _concentration = parsedConc;
       }
       _scanMatched = true;
+      _showCatalogShortcutInFeedback = true;
+      _quickCatalogGulfOnly = false;
+      _quickCatalogQuery =
+          result.nameEn.isNotEmpty ? result.nameEn : result.brandEn;
       _scanFeedback = isArabic
-          ? 'تمت قراءة بيانات الزجاجة بالكاميرا (OCR) بنجاح'
-          : 'Bottle label read via OCR successfully';
+          ? 'تمت قراءة الملصق بالكاميرا — يمكنك مطابقته مع مكتبة عَطْرَا لتعبئة النوتات تلقائياً'
+          : 'Label read via OCR — tap below to match notes from ATRA Library';
     });
   }
 
@@ -175,6 +353,20 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                     ],
                   ),
                   const SizedBox(height: 12),
+
+                  // Quick Pick from ATRA's 75 Gulf & Niche Offline Library
+                  FilledButton.icon(
+                    onPressed: () => _openCatalogQuickPick(strings.isArabic),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                    label: Text(
+                      strings.isArabic
+                          ? 'اختيار سريع من مكتبة عَطْرَا (${GulfNicheCatalogService.entries.length} عطراً خليجياً ونيش)'
+                          : 'Quick Pick from ATRA Library (${GulfNicheCatalogService.entries.length} Scents)',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Barcode & Bottle OCR Scanner Row
                   Row(
                     children: [
                       Expanded(
@@ -186,11 +378,11 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                               vertical: 13,
                               horizontal: 8,
                             ),
-                            side: const BorderSide(
-                              color: Color(0xFFD4AF37),
+                            side: BorderSide(
+                              color: palette.primaryAccent,
                               width: 1.2,
                             ),
-                            foregroundColor: const Color(0xFFD4AF37),
+                            foregroundColor: palette.accentText,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -215,11 +407,11 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                               vertical: 13,
                               horizontal: 8,
                             ),
-                            side: const BorderSide(
-                              color: Color(0xFFD4AF37),
+                            side: BorderSide(
+                              color: palette.primaryAccent,
                               width: 1.2,
                             ),
-                            foregroundColor: const Color(0xFFD4AF37),
+                            foregroundColor: palette.accentText,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -229,7 +421,9 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                             size: 18,
                           ),
                           label: Text(
-                            strings.isArabic ? 'قراءة الزجاجة OCR' : 'Bottle OCR',
+                            strings.isArabic
+                                ? 'قراءة الزجاجة OCR'
+                                : 'Bottle OCR',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -237,6 +431,7 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                       ),
                     ],
                   ),
+
                   if (_scanFeedback != null) ...[
                     const SizedBox(height: 10),
                     Container(
@@ -246,39 +441,69 @@ class _AddPerfumeSheetState extends State<AddPerfumeSheet> {
                       ),
                       decoration: BoxDecoration(
                         color: (_scanMatched
-                                ? const Color(0xFFD4AF37)
+                                ? palette.primaryAccent
                                 : palette.secondaryText)
                             .withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: (_scanMatched
-                                  ? const Color(0xFFD4AF37)
+                                  ? palette.primaryAccent
                                   : palette.secondaryText)
-                              .withValues(alpha: 0.4),
+                              .withValues(alpha: 0.45),
                         ),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            _scanMatched
-                                ? Icons.verified_rounded
-                                : Icons.info_outline_rounded,
-                            size: 18,
-                            color: _scanMatched
-                                ? const Color(0xFFD4AF37)
-                                : palette.secondaryText,
+                          Row(
+                            children: [
+                              Icon(
+                                _scanMatched
+                                    ? Icons.verified_rounded
+                                    : Icons.info_outline_rounded,
+                                size: 18,
+                                color: _scanMatched
+                                    ? palette.accentText
+                                    : palette.secondaryText,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _scanFeedback!,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _scanFeedback!,
-                              style: Theme.of(context).textTheme.bodySmall,
+                          if (_showCatalogShortcutInFeedback) ...[
+                            const SizedBox(height: 8),
+                            ActionChip(
+                              avatar: Icon(
+                                Icons.search_rounded,
+                                size: 16,
+                                color: palette.accentText,
+                              ),
+                              label: Text(
+                                _quickCatalogGulfOnly
+                                    ? (strings.isArabic
+                                        ? 'تصفح الدور الخليجية في مكتبة عَطْرَا'
+                                        : 'Browse Gulf Houses in ATRA Library')
+                                    : (strings.isArabic
+                                        ? 'مطابقة من مكتبة عَطْرَا'
+                                        : 'Match in ATRA Library'),
+                              ),
+                              onPressed: () => _openCatalogQuickPick(
+                                strings.isArabic,
+                                initialQuery: _quickCatalogQuery,
+                                gulfOnly: _quickCatalogGulfOnly,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
                   ],
+
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameEnController,
