@@ -26,20 +26,20 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   final TasteEngineService _tasteEngine = TasteEngineService();
   TasteProfile _profile = const TasteProfile();
-  List<DiaryEntry> _diaryEntries = const <DiaryEntry>[];
+  List _diaryEntries = const [];
   bool _tasteLoaded = false;
   bool _forceShowWizard = false;
   int _selectedIndex = 2;
   bool _showLegacyWardrobe = false;
 
-  static const List<DiscoverCatalogItem> _defaultDiscoverCatalog = <DiscoverCatalogItem>[
+  static const List<DiscoverCatalogItem> _defaultDiscoverCatalog = [
     DiscoverCatalogItem(
       id: 'reef_33',
       name: 'ريف 33 | Reef 33',
       brand: 'ريف للعطور • Reef Perfumes',
       family: 'عود وزعفران',
       familyKey: 'oud',
-      notes: <String>['Saffron', 'Oud', 'Rosemary', 'Amber'],
+      notes: ['Saffron', 'Oud', 'Rosemary', 'Amber'],
       sillageKey: 'strong',
       occasionTag: 'evening',
     ),
@@ -49,7 +49,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'العربية للعود • Arabian Oud',
       family: 'عنبر وعود',
       familyKey: 'vanilla',
-      notes: <String>['Anise', 'Bilberry', 'Cashmere Wood', 'Amber', 'Honey'],
+      notes: ['Anise', 'Bilberry', 'Cashmere Wood', 'Amber', 'Honey'],
       sillageKey: 'strong',
       occasionTag: 'wedding',
     ),
@@ -59,7 +59,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'إبراهيم القرشي • Ibrahim Al Qurashi',
       family: 'خشبي وعود',
       familyKey: 'woody',
-      notes: <String>['Oud', 'Bergamot', 'Musk', 'Sandalwood'],
+      notes: ['Oud', 'Bergamot', 'Musk', 'Sandalwood'],
       sillageKey: 'strong',
       occasionTag: 'wedding',
     ),
@@ -69,7 +69,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'ديور • Dior',
       family: 'حمضيات وأخشاب',
       familyKey: 'citrus',
-      notes: <String>['Bergamot', 'Pepper', 'Lavender', 'Ambroxan', 'Vanilla'],
+      notes: ['Bergamot', 'Pepper', 'Lavender', 'Ambroxan', 'Vanilla'],
       sillageKey: 'moderate',
       occasionTag: 'work',
     ),
@@ -79,7 +79,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'زيرجوف • Xerjoff',
       family: 'توابل وفانيليا',
       familyKey: 'spicy',
-      notes: <String>['Bergamot', 'Lavender', 'Honey', 'Cinnamon', 'Tobacco', 'Vanilla'],
+      notes: ['Bergamot', 'Lavender', 'Honey', 'Cinnamon', 'Tobacco', 'Vanilla'],
       sillageKey: 'strong',
       occasionTag: 'evening',
     ),
@@ -89,7 +89,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'بارفان دو مارلي • Parfums de Marly',
       family: 'توابل وأخشاب',
       familyKey: 'spicy',
-      notes: <String>['Apple', 'Bergamot', 'Cardamom', 'Vanilla', 'Sandalwood'],
+      notes: ['Apple', 'Bergamot', 'Cardamom', 'Vanilla', 'Sandalwood'],
       sillageKey: 'strong',
       occasionTag: 'evening',
     ),
@@ -99,7 +99,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'جورجيو أرماني • Giorgio Armani',
       family: 'حمضيات ونسيم البحر',
       familyKey: 'citrus',
-      notes: <String>['Bergamot', 'Marine', 'Jasmine', 'Cedar', 'Musk'],
+      notes: ['Bergamot', 'Marine', 'Jasmine', 'Cedar', 'Musk'],
       sillageKey: 'light',
       occasionTag: 'vacation',
     ),
@@ -109,7 +109,7 @@ class _HomeShellState extends State<HomeShell> {
       brand: 'عبدالصمد القرشي • ASQ',
       family: 'عود وفانيليا',
       familyKey: 'oud',
-      notes: <String>['Oud', 'Vanilla', 'Bergamot', 'Nutmeg', 'Sandalwood'],
+      notes: ['Oud', 'Vanilla', 'Bergamot', 'Nutmeg', 'Sandalwood'],
       sillageKey: 'strong',
       occasionTag: 'wedding',
     ),
@@ -150,7 +150,7 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     setState(() {
       _profile = const TasteProfile();
-      _diaryEntries = const <DiaryEntry>[];
+      _diaryEntries = const [];
       _forceShowWizard = true;
     });
   }
@@ -170,6 +170,28 @@ class _HomeShellState extends State<HomeShell> {
   void _openLegacySettings(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+  }
+
+  List _buildSimilarListFor(DiscoverCatalogItem item) {
+    final catalogMaps = _defaultDiscoverCatalog
+        .map((c) => {
+              'id': c.id,
+              'name': c.name,
+              'brand': c.brand,
+              'family': c.family,
+              'familyKey': c.familyKey,
+              'notes': c.notes,
+              'sillageKey': c.sillageKey,
+            })
+        .toList();
+
+    return _tasteEngine.findSimilarPerfumes(
+      currentId: item.id,
+      currentFamilyKey: item.familyKey,
+      currentNotes: item.notes,
+      currentSillage: item.sillageKey,
+      catalogMaps: catalogMaps,
     );
   }
 
@@ -266,6 +288,7 @@ class _HomeShellState extends State<HomeShell> {
                       onOpenCameraScanner: () => _openScanner(context),
                       onEditPreferences: () => setState(() => _forceShowWizard = true),
                       onSelectCatalogItem: (item) {
+                        final similars = _buildSimilarListFor(item);
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => EnhancedPerfumeDetailScreen(
@@ -275,6 +298,7 @@ class _HomeShellState extends State<HomeShell> {
                               sillageKey: item.sillageKey,
                               topNotes: item.notes.take(2).toList(),
                               baseNotes: item.notes.skip(2).toList(),
+                              similarBottles: similars,
                               profile: _profile,
                               history: _diaryEntries,
                               onAddToShelf: () => Navigator.pop(context),
@@ -290,7 +314,7 @@ class _HomeShellState extends State<HomeShell> {
                           const WardrobeScreen()
                         else
                           SeasonalWardrobeView(
-                            items: const <WardrobeBottleItem>[],
+                            items: const [],
                             onScanBottle: () => _openScanner(context),
                             onSearchByName: () => setState(() => _selectedIndex = 1),
                             onOpenDiscover: () => setState(() => _selectedIndex = 1),
@@ -325,13 +349,13 @@ class _HomeShellState extends State<HomeShell> {
                       ],
                     ),
                     DiaryLogScreen(
-                      entries: _diaryEntries,
+                      entries: List<DiaryEntry>.from(_diaryEntries),
                       onOpenToday: () => setState(() => _selectedIndex = 0),
                       onAddEntry: _addDiaryEntry,
                     ),
                     YouProfileScreen(
                       profile: _profile,
-                      entries: _diaryEntries,
+                      entries: List<DiaryEntry>.from(_diaryEntries),
                       onUpdateProfile: _updateProfile,
                       onEditWizard: () => setState(() => _forceShowWizard = true),
                       onOpenVaultBackup: () => _openLegacySettings(context),
