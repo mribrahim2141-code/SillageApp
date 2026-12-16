@@ -1,7 +1,7 @@
-name: sillage_app
-description: "ATRA (عَطْرَا) — Gulf Fragrance & Oud Wardrobe, Smart Wallet Guard & Layering App"
+name: atra
+description: عَطْرَا (ATRA) — خزانة العطور والعود الذكية للخليج.
 publish_to: 'none'
-version: 2.4.0+6
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -12,32 +12,24 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  sqflite: ^2.3.3
+  sqflite: ^2.3.3+1
   path: ^1.9.0
-  google_fonts: ^6.2.1
-  mobile_scanner: ^6.0.2
-  share_plus: ^10.1.4
-  image_picker: ^1.1.2
-  google_mlkit_text_recognition: ^0.15.0
+  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+  mobile_scanner: ^5.2.3
+  google_mlkit_text_recognition: ^0.13.1
+  http: ^1.2.2
+  geolocator: ^13.0.1
+  share_plus: ^10.0.2
+  encrypt: ^5.0.3
+  crypto: ^3.0.5
+  intl: ^0.19.0
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
-  sqflite_common_ffi: ^2.3.3
-  flutter_launcher_icons: ^0.14.1
-  flutter_native_splash: ^2.4.1
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/icon/
-
-flutter_native_splash:
-  color: "#0B0A0E"
-  image: "assets/icon/app_icon.png"
-  ios: false
-  android_12:
-    image: "assets/icon/app_icon.png"
-    color: "#0B0A0E"
-  fullscreen: true
