@@ -1,0 +1,180 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/taste_profile.dart';
+
+class MatchPrediction {
+  final int percentage;
+  final String reasonAr;
+  final String reasonEn;
+
+  const MatchPrediction({
+    required this.percentage,
+    required this.reasonAr,
+    required this.reasonEn,
+  });
+}
+
+class TasteEngineService {
+  static const String _profileKey = 'atra_taste_profile_v1';
+  static const String _diaryKey = 'atra_diary_entries_v1';
+
+  Future<TasteProfile> loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_profileKey);
+    if (raw == null || raw.isEmpty) return const TasteProfile();
+    return TasteProfile.fromJson(raw);
+  }
+
+  Future<void> saveProfile(TasteProfile profile) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profileKey, profile.toJson());
+  }
+
+  Future<List<DiaryEntry>> loadDiaryEntries() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_diaryKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      final entries = list
+          .map((e) => DiaryEntry.fromMap(e as Map<String, dynamic>))
+          .toList();
+      entries.sort((a, b) => b.wornAt.compareTo(a.wornAt));
+      return entries;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> addDiaryEntry(DiaryEntry entry) async {
+    final entries = await loadDiaryEntries();
+    entries.insert(0, entry);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _diaryKey,
+      jsonEncode(entries.map((e) => e.toMap()).toList()),
+    );
+  }
+
+  Future<void> resetTasteAndDiary() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_profileKey);
+    await prefs.remove(_diaryKey);
+  }
+
+  /// يحسب نسبة التوافق المتوقع (%) مع تعليل السبب بناءً على ذائقة المستخدم وسجل اليوميات
+  MatchPrediction predictMatch({
+    required TasteProfile profile,
+    required String family,
+    required List<String> notes,
+    required String sillageLevel, // 'light', 'moderate', 'strong'
+    List<DiaryEntry> history = const [],
+  }) {
+    int score = 54;
+    String matchedLabelAr = 'تركيبة متوازنة تناسب ذائقتك';
+    String matchedLabelEn = 'Balanced composition suited to your profile';
+
+    final normFamily = family.toLowerCase();
+    final normNotes = notes.map((n) => n.toLowerCase()).toList();
+
+    for (final pref in profile.preferredFamilies) {
+      final p = pref.toLowerCase();
+      if (normFamily.contains(p) || normNotes.any((n) => n.contains(p))) {
+        score += 18;
+        matchedLabelAr = 'فيه لمسة من ${_arabicFamilyName(p)}، عائلة تحبها';
+        matchedLabelEn = 'Features ${_englishFamilyName(p)}, a family you love';
+        break;
+      }
+    }
+
+    if (profile.sillagePreference == sillageLevel) {
+      score += 10;
+    }
+
+    if (history.isNotEmpty) {
+      final highRated = history.where((h) => h.moodRating >= 4).length;
+      score += (highRated.clamp(0, 6)) * 2;
+    }
+
+    final clamped = score.clamp(45, 98);
+    return MatchPrediction(
+      percentage: clamped,
+      reasonAr: matchedLabelAr,
+      reasonEn: matchedLabelEn,
+    );
+  }
+
+  /// يستخرج أعلى عائلتين في ذائقة المستخدم الحالية لشاشة "أنت"
+  List<MapEntry<String, int>> topTasteNotes(
+    TasteProfile profile,
+    List<DiaryEntry> entries,
+  ) {
+    final counts = <String, int>{};
+    for (final f in profile.preferredFamilies) {
+      counts[f] = (counts[f] ?? 0) + 3;
+    }
+    for (final entry in entries) {
+      if (entry.moodRating >= 4 && entry.note.isNotEmpty) {
+        for (final key in _familyLabelsAr.keys) {
+          if (entry.note.toLowerCase().contains(key)) {
+            counts[key] = (counts[key] ?? 0) + entry.moodRating;
+          }
+        }
+      }
+    }
+    final sorted = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return sorted.take(2).toList();
+  }
+
+  /// يحدد الموسم الأنسب للعطر بناءً على عائلته ونوتاته
+  String inferSeason(String family, List<String> notes) {
+    final joined = '$family ${notes.join(' ')}'.toLowerCase();
+    if (joined.contains('oud') ||
+        joined.contains('amber') ||
+        joined.contains('vanilla') ||
+        joined.contains('tobacco') ||
+        joined.contains('leather') ||
+        joined.contains('عود') ||
+        joined.contains('عنبر')) {
+      return 'winter';
+    }
+    if (joined.contains('citrus') ||
+        joined.contains('marine') ||
+        joined.contains('bergamot') ||
+        joined.contains('mint') ||
+        joined.contains('حمض')) {
+      return 'summer';
+    }
+    if (joined.contains('floral') ||
+        joined.contains('rose') ||
+        joined.contains('jasmine') ||
+        joined.contains('ورد')) {
+      return 'spring';
+    }
+    return 'autumn';
+  }
+
+  static const Map<String, String> _familyLabelsAr = {
+    'citrus': 'الحمضيات',
+    'marine': 'نسيم البحر',
+    'floral': 'الزهور',
+    'woody': 'الأخشاب',
+    'vanilla': 'الفانيليا والعنبر',
+    'spicy': 'التوابل الدافئة',
+    'oud': 'العود والبخور',
+  };
+
+  static const Map<String, String> _familyLabelsEn = {
+    'citrus': 'Citrus',
+    'marine': 'Marine Breeze',
+    'floral': 'Florals',
+    'woody': 'Woods',
+    'vanilla': 'Vanilla & Amber',
+    'spicy': 'Warm Spices',
+    'oud': 'Oud & Bakhoor',
+  };
+
+  String _arabicFamilyName(String key) => _familyLabelsAr[key] ?? key;
+  String _englishFamilyName(String key) => _familyLabelsEn[key] ?? key;
+}
