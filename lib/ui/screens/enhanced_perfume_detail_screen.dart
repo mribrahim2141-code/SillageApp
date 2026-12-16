@@ -13,14 +13,14 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
   final String longevityLabel;
   final String sillageLabel;
   final String sillageKey;
-  final List<String> topNotes;
-  final List<String> baseNotes;
+  final Iterable<String> topNotes;
+  final Iterable<String> baseNotes;
   final String scentSummary;
   final String bestTimeSummary;
   final String avoidTimeSummary;
-  final List> similarBottles;
+  final Iterable> similarBottles;
   final TasteProfile profile;
-  final List<DiaryEntry> history;
+  final Iterable<DiaryEntry> history;
   final VoidCallback onAddToShelf;
   final VoidCallback onToggleWishlist;
   final bool isWishlisted;
@@ -35,14 +35,14 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
     this.longevityLabel = '6–8 ساعات',
     this.sillageLabel = 'معتدل',
     this.sillageKey = 'moderate',
-    this.topNotes = const <String>['Bergamot'],
-    this.baseNotes = const <String>['Sandalwood', 'Amber'],
+    this.topNotes = const ['Bergamot'],
+    this.baseNotes = const ['Sandalwood', 'Amber'],
     this.scentSummary = 'في البداية مشرق ومنعش، وفي النهاية دافئ وخشبي ثابت.',
     this.bestTimeSummary = 'يناسب معظم السنة، والأفضل نهاراً: العمل، والمشاوير، والمجالس النهارية.',
     this.avoidTimeSummary = 'أقل ملاءمة: الأجواء شديدة الرطوبة أو الأماكن المغلقة الضيقة.',
-    this.similarBottles = const >[],
+    this.similarBottles = const [],
     required this.profile,
-    this.history = const <DiaryEntry>[],
+    this.history = const [],
     required this.onAddToShelf,
     required this.onToggleWishlist,
     this.isWishlisted = false,
@@ -75,16 +75,17 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
     final gold = isDark ? const Color(0xFFEAD07A) : const Color(0xFFA87C22);
     final engine = TasteEngineService();
 
-    final allNotes = <String>[];
-    allNotes.addAll(topNotes);
-    allNotes.addAll(baseNotes);
+    final combinedNotes = [
+      ...topNotes,
+      ...baseNotes,
+    ];
 
     final prediction = engine.predictMatch(
       profile: profile,
       family: family,
-      notes: allNotes,
+      notes: combinedNotes,
       sillageLevel: sillageKey,
-      history: history,
+      history: history.toList(),
     );
 
     return Scaffold(
