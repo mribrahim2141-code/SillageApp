@@ -35,14 +35,14 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
     this.longevityLabel = '6–8 ساعات',
     this.sillageLabel = 'معتدل',
     this.sillageKey = 'moderate',
-    this.topNotes = const ['Bergamot'],
-    this.baseNotes = const ['Sandalwood', 'Amber'],
+    this.topNotes = const <String>['Bergamot'],
+    this.baseNotes = const <String>['Sandalwood', 'Amber'],
     this.scentSummary = 'في البداية مشرق ومنعش، وفي النهاية دافئ وخشبي ثابت.',
     this.bestTimeSummary = 'يناسب معظم السنة، والأفضل نهاراً: العمل، والمشاوير، والمجالس النهارية.',
     this.avoidTimeSummary = 'أقل ملاءمة: الأجواء شديدة الرطوبة أو الأماكن المغلقة الضيقة.',
-    this.similarBottles = const [],
+    this.similarBottles = const >[],
     required this.profile,
-    this.history = const [],
+    this.history = const <DiaryEntry>[],
     required this.onAddToShelf,
     required this.onToggleWishlist,
     this.isWishlisted = false,
@@ -75,10 +75,14 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
     final gold = isDark ? const Color(0xFFEAD07A) : const Color(0xFFA87C22);
     final engine = TasteEngineService();
 
+    final allNotes = <String>[];
+    allNotes.addAll(topNotes);
+    allNotes.addAll(baseNotes);
+
     final prediction = engine.predictMatch(
       profile: profile,
       family: family,
-      notes: [...topNotes, ...baseNotes],
+      notes: allNotes,
       sillageLevel: sillageKey,
       history: history,
     );
