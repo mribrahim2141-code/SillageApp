@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/taste_profile.dart';
+import '../../data/seed/seed_perfumes.dart';
 import '../../data/services/taste_engine_service.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -135,22 +136,8 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    // تحويل عطور الخزانة الحالية إلى عناصر للعرض الموسمي والرف
-    final wardrobeItems = controller.wardrobe.map((p) {
-      return WardrobeBottleItem(
-        id: p.id,
-        name: p.nameAr.isNotEmpty ? p.nameAr : p.nameEn,
-        brand: p.brand,
-        family: p.family.name,
-        notes: [...p.topNotes, ...p.heartNotes, ...p.baseNotes],
-        isDecant: p.bottleSizeMl <= 30,
-        remainingMl: p.remainingMl,
-        isWishlist: false,
-      );
-    }).toList();
-
-    // تحويل الكتالوج المتاح لمركز الاستكشاف الموجه
-    final discoverCatalog = controller.catalog.map((p) {
+    // قراءة الكتالوج المدمج محلياً لتغذية شاشة "اكتشف"
+    final discoverCatalog = SeedPerfumes.all.map((p) {
       return DiscoverCatalogItem(
         id: p.id,
         name: p.nameAr.isNotEmpty ? p.nameAr : p.nameEn,
@@ -244,7 +231,7 @@ class _HomeShellState extends State<HomeShell> {
                           const WardrobeScreen()
                         else
                           SeasonalWardrobeView(
-                            items: wardrobeItems,
+                            items: const [],
                             onScanBottle: () => _openScanner(context),
                             onSearchByName: () => setState(() => _selectedIndex = 1),
                             onOpenDiscover: () => setState(() => _selectedIndex = 1),
@@ -271,7 +258,7 @@ class _HomeShellState extends State<HomeShell> {
                           left: 16,
                           child: FloatingActionButton.small(
                             heroTag: 'toggle_wardrobe_view',
-                            tooltip: 'تبديل طريقة عرض الخزانة',
+                            tooltip: 'تبديل عرض الخزانة',
                             onPressed: () => setState(() => _showLegacyWardrobe = !_showLegacyWardrobe),
                             child: Icon(_showLegacyWardrobe ? Icons.grid_view : Icons.list_alt),
                           ),
