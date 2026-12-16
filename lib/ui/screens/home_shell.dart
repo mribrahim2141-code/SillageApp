@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/taste_profile.dart';
-import '../../data/seed/seed_perfumes.dart';
 import '../../data/services/taste_engine_service.dart';
 import '../state/sillage_controller.dart';
 import '../theme/sillage_theme.dart';
@@ -17,8 +16,6 @@ import 'settings_screen.dart';
 import 'taste_onboarding_wizard.dart';
 import 'wardrobe_screen.dart';
 
-/// Root application shell hosting the 5-tab Liquid Glass architecture
-/// (اليوم • اكتشف • عَطْرَا • اليوميات • أنت) and the Taste Onboarding Wizard.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -29,11 +26,94 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   final TasteEngineService _tasteEngine = TasteEngineService();
   TasteProfile _profile = const TasteProfile();
-  List<DiaryEntry> _diaryEntries = const [];
+  List<DiaryEntry> _diaryEntries = const <DiaryEntry>[];
   bool _tasteLoaded = false;
   bool _forceShowWizard = false;
-  int _selectedIndex = 2; // يبدأ على تبويب المنتصف "عَطْرَا"
+  int _selectedIndex = 2;
   bool _showLegacyWardrobe = false;
+
+  static const List<DiscoverCatalogItem> _defaultDiscoverCatalog = <DiscoverCatalogItem>[
+    DiscoverCatalogItem(
+      id: 'reef_33',
+      name: 'ريف 33 | Reef 33',
+      brand: 'ريف للعطور • Reef Perfumes',
+      family: 'عود وزعفران',
+      familyKey: 'oud',
+      notes: <String>['Saffron', 'Oud', 'Rosemary', 'Amber'],
+      sillageKey: 'strong',
+      occasionTag: 'evening',
+    ),
+    DiscoverCatalogItem(
+      id: 'kalemat',
+      name: 'كلمات | Kalemat',
+      brand: 'العربية للعود • Arabian Oud',
+      family: 'عنبر وعود',
+      familyKey: 'vanilla',
+      notes: <String>['Anise', 'Bilberry', 'Cashmere Wood', 'Amber', 'Honey'],
+      sillageKey: 'strong',
+      occasionTag: 'wedding',
+    ),
+    DiscoverCatalogItem(
+      id: 'blue_oud',
+      name: 'العود الأزرق | Blue Oud',
+      brand: 'إبراهيم القرشي • Ibrahim Al Qurashi',
+      family: 'خشبي وعود',
+      familyKey: 'woody',
+      notes: <String>['Oud', 'Bergamot', 'Musk', 'Sandalwood'],
+      sillageKey: 'strong',
+      occasionTag: 'wedding',
+    ),
+    DiscoverCatalogItem(
+      id: 'sauvage_edp',
+      name: 'سوفاج أو دي بارفان | Sauvage EDP',
+      brand: 'ديور • Dior',
+      family: 'حمضيات وأخشاب',
+      familyKey: 'citrus',
+      notes: <String>['Bergamot', 'Pepper', 'Lavender', 'Ambroxan', 'Vanilla'],
+      sillageKey: 'moderate',
+      occasionTag: 'work',
+    ),
+    DiscoverCatalogItem(
+      id: 'naxos',
+      name: 'ناكسوس | XJ 1861 Naxos',
+      brand: 'زيرجوف • Xerjoff',
+      family: 'توابل وفانيليا',
+      familyKey: 'spicy',
+      notes: <String>['Bergamot', 'Lavender', 'Honey', 'Cinnamon', 'Tobacco', 'Vanilla'],
+      sillageKey: 'strong',
+      occasionTag: 'evening',
+    ),
+    DiscoverCatalogItem(
+      id: 'layton',
+      name: 'لايتون | Layton',
+      brand: 'بارفان دو مارلي • Parfums de Marly',
+      family: 'توابل وأخشاب',
+      familyKey: 'spicy',
+      notes: <String>['Apple', 'Bergamot', 'Cardamom', 'Vanilla', 'Sandalwood'],
+      sillageKey: 'strong',
+      occasionTag: 'evening',
+    ),
+    DiscoverCatalogItem(
+      id: 'acqua_di_gio',
+      name: 'أكوا دي جيو | Acqua di Giò',
+      brand: 'جورجيو أرماني • Giorgio Armani',
+      family: 'حمضيات ونسيم البحر',
+      familyKey: 'citrus',
+      notes: <String>['Bergamot', 'Marine', 'Jasmine', 'Cedar', 'Musk'],
+      sillageKey: 'light',
+      occasionTag: 'vacation',
+    ),
+    DiscoverCatalogItem(
+      id: 'safari_extreme',
+      name: 'سفاري إكستريم | Safari Extreme',
+      brand: 'عبدالصمد القرشي • ASQ',
+      family: 'عود وفانيليا',
+      familyKey: 'oud',
+      notes: <String>['Oud', 'Vanilla', 'Bergamot', 'Nutmeg', 'Sandalwood'],
+      sillageKey: 'strong',
+      occasionTag: 'wedding',
+    ),
+  ];
 
   @override
   void initState() {
@@ -70,7 +150,7 @@ class _HomeShellState extends State<HomeShell> {
     if (!mounted) return;
     setState(() {
       _profile = const TasteProfile();
-      _diaryEntries = const [];
+      _diaryEntries = const <DiaryEntry>[];
       _forceShowWizard = true;
     });
   }
@@ -136,26 +216,11 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    // قراءة الكتالوج المدمج محلياً لتغذية شاشة "اكتشف"
-    final discoverCatalog = SeedPerfumes.all.map((p) {
-      return DiscoverCatalogItem(
-        id: p.id,
-        name: p.nameAr.isNotEmpty ? p.nameAr : p.nameEn,
-        brand: p.brand,
-        family: p.family.name,
-        familyKey: p.family.name.toLowerCase(),
-        notes: [...p.topNotes, ...p.heartNotes, ...p.baseNotes],
-        sillageKey: 'moderate',
-        occasionTag: 'work',
-      );
-    }).toList();
-
     return Scaffold(
       body: FocusTraversalGroup(
         policy: OrderedTraversalPolicy(),
         child: Stack(
           children: [
-            // Subtle luxury ambient atmosphere backdrop
             Positioned.fill(
               child: ExcludeSemantics(
                 child: DecoratedBox(
@@ -174,8 +239,6 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
             ),
-
-            // 5-Tab Content Stack
             SafeArea(
               bottom: false,
               child: FocusTraversalOrder(
@@ -183,7 +246,6 @@ class _HomeShellState extends State<HomeShell> {
                 child: IndexedStack(
                   index: _selectedIndex,
                   children: [
-                    // 0: اليوم (ترشيح الطقس + اختصار مختبر الدمج)
                     Stack(
                       children: [
                         const DailyScentScreen(),
@@ -198,11 +260,9 @@ class _HomeShellState extends State<HomeShell> {
                         ),
                       ],
                     ),
-
-                    // 1: اكتشف (التوافق % + المكونات + المناسبات + البحث السريع)
                     DiscoverHubScreen(
                       profile: _profile,
-                      catalog: discoverCatalog,
+                      catalog: _defaultDiscoverCatalog,
                       onOpenCameraScanner: () => _openScanner(context),
                       onEditPreferences: () => setState(() => _forceShowWizard = true),
                       onSelectCatalogItem: (item) {
@@ -212,6 +272,7 @@ class _HomeShellState extends State<HomeShell> {
                               name: item.name,
                               brand: item.brand,
                               family: item.family,
+                              sillageKey: item.sillageKey,
                               topNotes: item.notes.take(2).toList(),
                               baseNotes: item.notes.skip(2).toList(),
                               profile: _profile,
@@ -223,15 +284,13 @@ class _HomeShellState extends State<HomeShell> {
                         );
                       },
                     ),
-
-                    // 2: عَطْرَا (حسب الموسم • الرف • الأمنيات + التبديل للعرض الكلاسيكي)
                     Stack(
                       children: [
                         if (_showLegacyWardrobe)
                           const WardrobeScreen()
                         else
                           SeasonalWardrobeView(
-                            items: const [],
+                            items: const <WardrobeBottleItem>[],
                             onScanBottle: () => _openScanner(context),
                             onSearchByName: () => setState(() => _selectedIndex = 1),
                             onOpenDiscover: () => setState(() => _selectedIndex = 1),
@@ -265,15 +324,11 @@ class _HomeShellState extends State<HomeShell> {
                         ),
                       ],
                     ),
-
-                    // 3: اليوميات (توثيق التطيّب والمكان والشعور)
                     DiaryLogScreen(
                       entries: _diaryEntries,
                       onOpenToday: () => setState(() => _selectedIndex = 0),
                       onAddEntry: _addDiaryEntry,
                     ),
-
-                    // 4: أنت (ذوقك حتى الآن + الإشعارات الهادئة + النسخ المشفر)
                     YouProfileScreen(
                       profile: _profile,
                       entries: _diaryEntries,
@@ -286,8 +341,6 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
             ),
-
-            // 5-Tab Liquid Glass Bottom Navigation Bar
             Positioned(
               left: 0,
               right: 0,
