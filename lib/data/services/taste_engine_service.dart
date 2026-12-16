@@ -35,10 +35,11 @@ class TasteEngineService {
     final raw = prefs.getString(_diaryKey);
     if (raw == null || raw.isEmpty) return [];
     try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      final entries = list
-          .map((e) => DiaryEntry.fromMap(e as Map<String, dynamic>))
-          .toList();
+      final decoded = jsonDecode(raw) as List;
+      final entries = <DiaryEntry>[];
+      for (final item in decoded) {
+        entries.add(DiaryEntry.fromMap(Map<String, dynamic>.from(item as Map)));
+      }
       entries.sort((a, b) => b.wornAt.compareTo(a.wornAt));
       return entries;
     } catch (_) {
@@ -65,16 +66,16 @@ class TasteEngineService {
   MatchPrediction predictMatch({
     required TasteProfile profile,
     required String family,
-    required List<String> notes,
+    required List notes,
     required String sillageLevel,
-    List<DiaryEntry> history = const [],
+    List history = const [],
   }) {
     int score = 54;
     String matchedLabelAr = 'تركيبة متوازنة تناسب ذائقتك';
     String matchedLabelEn = 'Balanced composition suited to your profile';
 
     final normFamily = family.toLowerCase();
-    final normNotes = notes.map((n) => n.toLowerCase()).toList();
+    final normNotes = notes.map((n) => n.toString().toLowerCase()).toList();
 
     for (final pref in profile.preferredFamilies) {
       final p = pref.toLowerCase();
@@ -91,11 +92,17 @@ class TasteEngineService {
     }
 
     if (history.isNotEmpty) {
-      final highRated = history.where((h) => h.moodRating >= 4).length;
-      score += (highRated.clamp(0, 6)) * 2;
+      int highRated = 0;
+      for (final h in history) {
+        if (h is DiaryEntry && h.moodRating >= 4) {
+          highRated++;
+        }
+      }
+      final bonus = (highRated > 6 ? 6 : highRated) * 2;
+      score += bonus;
     }
 
-    final clamped = score.clamp(45, 98);
+    final clamped = score < 45 ? 45 : (score > 98 ? 98 : score);
     return MatchPrediction(
       percentage: clamped,
       reasonAr: matchedLabelAr,
@@ -103,8 +110,7 @@ class TasteEngineService {
     );
   }
 
-  /// يستخرج أقرب 3 عطور مشابهة مع تعليل التشابه لقسم "إذا أعجبك هذا"
-  List> findSimilarPerfumes({
+  List findSimilarPerfumes({
     required String currentId,
     required String currentFamilyKey,
     required List currentNotes,
@@ -114,16 +120,17 @@ class TasteEngineService {
     final normCurrentNotes = currentNotes
         .map((n) => n.toString().toLowerCase().trim())
         .toSet();
-    final scored = >[];
+    final scored = [];
 
     for (final raw in catalogMaps) {
-      final item = Map<String, dynamic>.from(raw as Map);
+      final item = Map.from(raw as Map);
       if (item['id'] == currentId) continue;
 
       int similarityScore = 0;
       String reason = 'توازن عطري قريب في الأجواء';
 
-      final candidateNotes = (item['notes'] as List? ?? [])
+      final rawNotes = (item['notes'] ?? []) as List;
+      final candidateNotes = rawNotes
           .map((n) => n.toString().toLowerCase().trim())
           .toList();
 
@@ -164,11 +171,14 @@ class TasteEngineService {
 
     scored.sort((a, b) => (b['score'] as int).compareTo(a['score'] as int));
 
-    return scored.take(3).map((e) => <String, String>{
-          'name': e['name'] as String,
-          'brand': e['brand'] as String,
-          'reason': e['reason'] as String,
-        }).toList();
+    return scored
+        .take(3)
+        .map((e) => {
+              'name': e['name'].toString(),
+              'brand': e['brand'].toString(),
+              'reason': e['reason'].toString(),
+            })
+        .toList();
   }
 
   String _translateNoteToArabic(String note) {
@@ -192,14 +202,14 @@ class TasteEngineService {
 
   List<MapEntry<String, int>> topTasteNotes(
     TasteProfile profile,
-    List<DiaryEntry> entries,
+    List entries,
   ) {
     final counts = <String, int>{};
     for (final f in profile.preferredFamilies) {
       counts[f] = (counts[f] ?? 0) + 3;
     }
     for (final entry in entries) {
-      if (entry.moodRating >= 4 && entry.note.isNotEmpty) {
+      if (entry is DiaryEntry && entry.moodRating >= 4 && entry.note.isNotEmpty) {
         for (final key in _familyLabelsAr.keys) {
           if (entry.note.toLowerCase().contains(key)) {
             counts[key] = (counts[key] ?? 0) + entry.moodRating;
@@ -212,7 +222,7 @@ class TasteEngineService {
     return sorted.take(2).toList();
   }
 
-  String inferSeason(String family, List<String> notes) {
+  String inferSeason(String family, List notes) {
     final joined = '$family ${notes.join(' ')}'.toLowerCase();
     if (joined.contains('oud') ||
         joined.contains('amber') ||
