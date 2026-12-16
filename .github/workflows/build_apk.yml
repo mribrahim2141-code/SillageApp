@@ -48,6 +48,9 @@ jobs:
               cp android/app/proguard-rules.pro /tmp/proguard-rules.pro.bak
             fi
             flutter create . --platforms=android
+            if [ -f "test/widget_test.dart" ] && grep -q "package:material_ui" test/widget_test.dart; then
+              rm -f test/widget_test.dart
+            fi
             if [ -f "/tmp/AndroidManifest.xml.bak" ]; then
               cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
             fi
