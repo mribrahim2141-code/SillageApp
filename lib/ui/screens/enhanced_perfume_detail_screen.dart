@@ -13,14 +13,14 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
   final String longevityLabel;
   final String sillageLabel;
   final String sillageKey;
-  final Iterable<String> topNotes;
-  final Iterable<String> baseNotes;
+  final List topNotes;
+  final List baseNotes;
   final String scentSummary;
   final String bestTimeSummary;
   final String avoidTimeSummary;
-  final Iterable> similarBottles;
+  final List similarBottles;
   final TasteProfile profile;
-  final Iterable<DiaryEntry> history;
+  final List history;
   final VoidCallback onAddToShelf;
   final VoidCallback onToggleWishlist;
   final bool isWishlisted;
@@ -75,17 +75,15 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
     final gold = isDark ? const Color(0xFFEAD07A) : const Color(0xFFA87C22);
     final engine = TasteEngineService();
 
-    final combinedNotes = [
-      ...topNotes,
-      ...baseNotes,
-    ];
+    final combinedNotes = List<String>.from(topNotes)
+      ..addAll(List<String>.from(baseNotes));
 
     final prediction = engine.predictMatch(
       profile: profile,
       family: family,
       notes: combinedNotes,
       sillageLevel: sillageKey,
-      history: history.toList(),
+      history: List<DiaryEntry>.from(history),
     );
 
     return Scaffold(
@@ -194,7 +192,7 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  children: topNotes.map((n) => Chip(label: Text(n))).toList(),
+                  children: topNotes.map((n) => Chip(label: Text(n.toString()))).toList(),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -204,7 +202,7 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  children: baseNotes.map((n) => Chip(label: Text(n))).toList(),
+                  children: baseNotes.map((n) => Chip(label: Text(n.toString()))).toList(),
                 ),
               ],
             ),
@@ -255,7 +253,7 @@ class EnhancedPerfumeDetailScreen extends StatelessWidget {
                   ...similarBottles.map((sim) => ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(Icons.wine_bar, color: gold),
-                        title: Text(sim['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        title: Text(sim['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text('${sim['brand'] ?? ''} • ${sim['reason'] ?? ''}'),
                       )),
                 ],
