@@ -1,9 +1,13 @@
-name: Build SILLAGE Release APK
+name: Build ATRA Release (APK & Play Store AAB)
 
 on:
   push:
     branches: [ "main" ]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -17,11 +21,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          cache: true
 
       - name: Ensure Android Gradle files exist
         run: |
@@ -29,9 +35,15 @@ jobs:
             if [ -f "android/app/src/main/AndroidManifest.xml" ]; then
               cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
             fi
+            if [ -f "android/app/proguard-rules.pro" ]; then
+              cp android/app/proguard-rules.pro /tmp/proguard-rules.pro.bak
+            fi
             flutter create . --platforms=android
             if [ -f "/tmp/AndroidManifest.xml.bak" ]; then
               cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
+            fi
+            if [ -f "/tmp/proguard-rules.pro.bak" ]; then
+              cp /tmp/proguard-rules.pro.bak android/app/proguard-rules.pro
             fi
           fi
 
@@ -48,16 +60,26 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate App Icons & Splash Screen
-        run: |
-          flutter pub run flutter_launcher_icons
-          flutter pub run flutter_native_splash:create
+      - name: Static code analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Generate Splash Screen
+        run: dart run flutter_native_splash:create
 
       - name: Build Release APK
         run: flutter build apk --release --no-shrink
 
+      - name: Build Play Store App Bundle (AAB)
+        run: flutter build appbundle --release --no-shrink
+
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: sillage-release-apk
+          name: atra-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: atra-play-store-aab
+          path: build/app/outputs/bundle/release/app-release.aab
