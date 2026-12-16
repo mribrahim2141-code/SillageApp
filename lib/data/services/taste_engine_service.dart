@@ -62,12 +62,11 @@ class TasteEngineService {
     await prefs.remove(_diaryKey);
   }
 
-  /// يحسب نسبة التوافق المتوقع (%) مع تعليل السبب بناءً على ذائقة المستخدم وسجل اليوميات
   MatchPrediction predictMatch({
     required TasteProfile profile,
     required String family,
     required List<String> notes,
-    required String sillageLevel, // 'light', 'moderate', 'strong'
+    required String sillageLevel,
     List<DiaryEntry> history = const [],
   }) {
     int score = 54;
@@ -104,7 +103,93 @@ class TasteEngineService {
     );
   }
 
-  /// يستخرج أعلى عائلتين في ذائقة المستخدم الحالية لشاشة "أنت"
+  /// يستخرج أقرب 3 عطور مشابهة مع تعليل التشابه لقسم "إذا أعجبك هذا"
+  List> findSimilarPerfumes({
+    required String currentId,
+    required String currentFamilyKey,
+    required List currentNotes,
+    required String currentSillage,
+    required List catalogMaps,
+  }) {
+    final normCurrentNotes = currentNotes
+        .map((n) => n.toString().toLowerCase().trim())
+        .toSet();
+    final scored = >[];
+
+    for (final raw in catalogMaps) {
+      final item = Map<String, dynamic>.from(raw as Map);
+      if (item['id'] == currentId) continue;
+
+      int similarityScore = 0;
+      String reason = 'توازن عطري قريب في الأجواء';
+
+      final candidateNotes = (item['notes'] as List? ?? [])
+          .map((n) => n.toString().toLowerCase().trim())
+          .toList();
+
+      final sharedNotes = candidateNotes
+          .where((n) => normCurrentNotes.contains(n))
+          .toList();
+
+      if (sharedNotes.isNotEmpty) {
+        similarityScore += sharedNotes.length * 25;
+        final translated = sharedNotes
+            .take(2)
+            .map(_translateNoteToArabic)
+            .join(' و');
+        reason = 'يشتركان في نفحات $translated';
+      }
+
+      if ((item['familyKey']?.toString().toLowerCase() ?? '') ==
+          currentFamilyKey.toLowerCase()) {
+        similarityScore += 20;
+        if (sharedNotes.isEmpty) {
+          reason = 'ينتميان لنفس العائلة العطرية (${item['family'] ?? ''})';
+        }
+      }
+
+      if ((item['sillageKey']?.toString() ?? '') == currentSillage) {
+        similarityScore += 10;
+      }
+
+      if (similarityScore > 0) {
+        scored.add({
+          'score': similarityScore,
+          'name': item['name']?.toString() ?? '',
+          'brand': item['brand']?.toString() ?? '',
+          'reason': reason,
+        });
+      }
+    }
+
+    scored.sort((a, b) => (b['score'] as int).compareTo(a['score'] as int));
+
+    return scored.take(3).map((e) => <String, String>{
+          'name': e['name'] as String,
+          'brand': e['brand'] as String,
+          'reason': e['reason'] as String,
+        }).toList();
+  }
+
+  String _translateNoteToArabic(String note) {
+    const map = {
+      'oud': 'العود',
+      'amber': 'العنبر',
+      'vanilla': 'الفانيليا',
+      'bergamot': 'البرغموت',
+      'saffron': 'الزعفران',
+      'musk': 'المسك',
+      'sandalwood': 'خشب الصندل',
+      'honey': 'العسل',
+      'lavender': 'اللافندر',
+      'cardamom': 'الهيل',
+      'tobacco': 'التبغ',
+      'cedar': 'خشب الأرز',
+      'marine': 'نسيم البحر',
+    };
+    return map[note.toLowerCase()] ?? note;
+  }
+
   List<MapEntry<String, int>> topTasteNotes(
     TasteProfile profile,
     List<DiaryEntry> entries,
@@ -127,7 +212,6 @@ class TasteEngineService {
     return sorted.take(2).toList();
   }
 
-  /// يحدد الموسم الأنسب للعطر بناءً على عائلته ونوتاته
   String inferSeason(String family, List<String> notes) {
     final joined = '$family ${notes.join(' ')}'.toLowerCase();
     if (joined.contains('oud') ||
