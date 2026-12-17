@@ -83,7 +83,7 @@ class AtraSeedCatalog {
     final result = <AtraSeedItem>[];
 
     // 1) 25 عطراً رجالياً (عود، أخشاب، حمضيات، توابل)
-    const menSeeds = >[
+    final menSeeds = [
       {'id': 'm01', 'ar': 'ريف 33', 'en': 'Reef 33', 'bAr': 'ريف للعطور', 'bEn': 'Reef Perfumes', 'conc': 'EDP', 'fam': 'oud', 'fAr': 'عود وزعفران', 'sil': 'strong', 'occ': 'evening', 'top': ['Saffron', 'Rosemary'], 'mid': ['Oud', 'Leather'], 'base': ['Amber', 'Musk'], 'ocr': ['ريف 33', 'reef 33']},
       {'id': 'm02', 'ar': 'العود الأزرق', 'en': 'Blue Oud', 'bAr': 'إبراهيم القرشي', 'bEn': 'Ibrahim Al Qurashi', 'conc': 'EDP', 'fam': 'woody', 'fAr': 'خشبي وعود', 'sil': 'strong', 'occ': 'wedding', 'top': ['Bergamot', 'Lemon'], 'mid': ['Oud', 'Cardamom'], 'base': ['Sandalwood', 'Musk'], 'ocr': ['العود الازرق', 'blue oud']},
       {'id': 'm03', 'ar': 'سفاري إكستريم', 'en': 'Safari Extreme', 'bAr': 'عبدالصمد القرشي', 'bEn': 'ASQ', 'conc': 'Extrait', 'fam': 'oud', 'fAr': 'عود وفانيليا', 'sil': 'strong', 'occ': 'wedding', 'top': ['Bergamot', 'Nutmeg'], 'mid': ['Oud', 'Rose'], 'base': ['Vanilla', 'Sandalwood'], 'ocr': ['سفاري اكستريم', 'safari extreme']},
@@ -122,7 +122,7 @@ class AtraSeedCatalog {
     }
 
     // 2) 25 عطراً نسائياً (زهور، فانيليا وعنبر، مسك وورد)
-    const womenSeeds = >[
+    final womenSeeds = [
       {'id': 'w01', 'ar': 'مسك روز', 'en': 'Musk Rose', 'bAr': 'عبدالصمد القرشي', 'bEn': 'ASQ', 'conc': 'EDP', 'fam': 'floral', 'fAr': 'ورد ومسك', 'sil': 'moderate', 'occ': 'majlis', 'top': ['Rose', 'Bergamot'], 'mid': ['Jasmine', 'Peony'], 'base': ['Musk', 'Vanilla'], 'ocr': ['مسك روز', 'musk rose']},
       {'id': 'w02', 'ar': 'جود جيرل', 'en': 'Good Girl', 'bAr': 'كارولينا هيريرا', 'bEn': 'Carolina Herrera', 'conc': 'EDP', 'fam': 'vanilla', 'fAr': 'فانيليا وعنبر', 'sil': 'strong', 'occ': 'evening', 'top': ['Lemon', 'Bergamot'], 'mid': ['Jasmine', 'Rose'], 'base': ['Vanilla', 'Tonka', 'Cocoa'], 'ocr': ['good girl', 'قود قيرل']},
       {'id': 'w03', 'ar': 'ديلينا', 'en': 'Delina', 'bAr': 'بارفان دو مارلي', 'bEn': 'Parfums de Marly', 'conc': 'EDP', 'fam': 'floral', 'fAr': 'ورد فاكهي', 'sil': 'strong', 'occ': 'wedding', 'top': ['Bergamot', 'Nutmeg'], 'mid': ['Rose', 'Peony'], 'base': ['Musk', 'Cedar', 'Vanilla'], 'ocr': ['delina', 'دلينا']},
@@ -161,7 +161,7 @@ class AtraSeedCatalog {
     }
 
     // 3) 25 عطراً للجنسين (عود، بخور، عنبر، توابل، حمضيات)
-    const unisexSeeds = >[
+    final unisexSeeds = [
       {'id': 'u01', 'ar': 'كلمات', 'en': 'Kalemat', 'bAr': 'العربية للعود', 'bEn': 'Arabian Oud', 'conc': 'EDP', 'fam': 'vanilla', 'fAr': 'عنبر وعود', 'sil': 'strong', 'occ': 'wedding', 'top': ['Cardamom'], 'mid': ['Sandalwood'], 'base': ['Amber', 'Honey', 'Oud'], 'ocr': ['كلمات', 'kalemat']},
       {'id': 'u02', 'ar': 'ناكسوس', 'en': 'XJ 1861 Naxos', 'bAr': 'زيرجوف', 'bEn': 'Xerjoff', 'conc': 'EDP', 'fam': 'spicy', 'fAr': 'توابل وعسل وفانيليا', 'sil': 'strong', 'occ': 'evening', 'top': ['Bergamot', 'Lemon'], 'mid': ['Honey', 'Cinnamon'], 'base': ['Tobacco', 'Vanilla'], 'ocr': ['naxos', 'ناكسوس']},
       {'id': 'u03', 'ar': 'لايتون', 'en': 'Layton', 'bAr': 'بارفان دو مارلي', 'bEn': 'Parfums de Marly', 'conc': 'EDP', 'fam': 'spicy', 'fAr': 'توابل وفانيليا وأخشاب', 'sil': 'strong', 'occ': 'evening', 'top': ['Bergamot'], 'mid': ['Cardamom', 'Jasmine'], 'base': ['Vanilla', 'Sandalwood', 'Pepper'], 'ocr': ['layton', 'لايتون']},
