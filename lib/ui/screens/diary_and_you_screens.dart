@@ -3,7 +3,7 @@ import '../../data/models/taste_profile.dart';
 import '../../data/services/taste_engine_service.dart';
 
 class DiaryLogScreen extends StatefulWidget {
-  final List<DiaryEntry> entries;
+  final List entries;
   final VoidCallback onOpenToday;
   final ValueChanged<DiaryEntry> onAddEntry;
 
@@ -58,7 +58,7 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: venue,
+                initialValue: venue,
                 decoration: const InputDecoration(labelText: 'أين ذهبت؟'),
                 items: const [
                   DropdownMenuItem(value: 'work', child: Text('العمل والمكتب')),
@@ -144,6 +144,7 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gold = isDark ? const Color(0xFFEAD07A) : const Color(0xFFA87C22);
+    final typedEntries = List<DiaryEntry>.from(widget.entries);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -159,7 +160,7 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
         children: [
           const Text('اليوميات', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          if (widget.entries.isEmpty) ...[
+          if (typedEntries.isEmpty) ...[
             const Text('يومياتك تبدأ اليوم', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(
@@ -170,9 +171,9 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: gold.withOpacity(0.25)),
+                border: Border.all(color: gold.withValues(alpha: 0.25)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,14 +198,14 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
               child: const Text('فتح «اليوم»', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ] else
-            ...widget.entries.map((entry) => Padding(
+            ...typedEntries.map((entry) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                      color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: gold.withOpacity(0.24)),
+                      border: Border.all(color: gold.withValues(alpha: 0.24)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +238,9 @@ class _DiaryLogScreenState extends State<DiaryLogScreen> {
 
 class YouProfileScreen extends StatelessWidget {
   final TasteProfile profile;
-  final List<DiaryEntry> entries;
+  final List entries;
+  final double fontScale;
+  final ValueChanged<double> onFontScaleChanged;
   final ValueChanged<TasteProfile> onUpdateProfile;
   final VoidCallback onEditWizard;
   final VoidCallback onOpenVaultBackup;
@@ -247,11 +250,19 @@ class YouProfileScreen extends StatelessWidget {
     super.key,
     required this.profile,
     required this.entries,
+    this.fontScale = 1.0,
+    required this.onFontScaleChanged,
     required this.onUpdateProfile,
     required this.onEditWizard,
     required this.onOpenVaultBackup,
     required this.onResetAll,
   });
+
+  String _fontScaleLabel(double scale) {
+    if (scale <= 0.92) return 'صغير';
+    if (scale >= 1.15) return 'كبير';
+    return 'متوسط (افتراضي)';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -286,9 +297,9 @@ class YouProfileScreen extends StatelessWidget {
                   margin: EdgeInsets.only(left: i == 0 && topNotes.length > 1 ? 10 : 0),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: gold.withOpacity(0.3)),
+                    border: Border.all(color: gold.withValues(alpha: 0.3)),
                   ),
                   child: Column(
                     children: [
@@ -308,7 +319,6 @@ class YouProfileScreen extends StatelessWidget {
         ],
         const Divider(height: 32),
 
-        // معلومات عنك
         const Text('معلومات عنك', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(
@@ -329,11 +339,30 @@ class YouProfileScreen extends StatelessWidget {
         ),
         const Divider(height: 28),
 
-        // التطبيق والوحدات
-        const Text('التطبيق', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        const Text('التطبيق والمظهر', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('حجم الخط في التطبيق', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            Text(
+              _fontScaleLabel(fontScale),
+              style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+          ],
+        ),
+        Slider(
+          value: fontScale.clamp(0.85, 1.25),
+          min: 0.85,
+          max: 1.25,
+          divisions: 4,
+          activeColor: gold,
+          label: _fontScaleLabel(fontScale),
+          onChanged: onFontScaleChanged,
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          activeColor: gold,
+          activeThumbColor: gold,
           title: const Text('وحدة الحرارة المئوية (°C)'),
           subtitle: Text(profile.useCelsius ? 'مئوية (°C) — مفعّلة للخليج' : 'فهرنهايت (°F)'),
           value: profile.useCelsius,
@@ -341,18 +370,17 @@ class YouProfileScreen extends StatelessWidget {
         ),
         const Divider(height: 28),
 
-        // إشعارات هادئة
         const Text('إشعارات هادئة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          activeColor: gold,
+          activeThumbColor: gold,
           title: const Text('تغيّر المواسم'),
           value: profile.notifySeasonChange,
           onChanged: (v) => onUpdateProfile(profile.copyWith(notifySeasonChange: v)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          activeColor: gold,
+          activeThumbColor: gold,
           title: const Text('محطات زجاجاتك والتعتيق'),
           value: profile.notifyBottleMilestones,
           onChanged: (v) => onUpdateProfile(profile.copyWith(notifyBottleMilestones: v)),
