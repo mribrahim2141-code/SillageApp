@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,6 +9,9 @@ import 'package:sqflite/sqflite.dart';
 
 /// Luxury Liquid Glass Blend Card generator & social share sheet.
 class BlendShareSheet extends StatefulWidget {
+  static const String landingPageUrl =
+      'https://mribrahim2141-code.github.io/SillageApp/';
+
   final bool isArabic;
   final String badgeText;
   final String blendTitle;
@@ -70,13 +72,18 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
   final GlobalKey _cardKey = GlobalKey();
   bool _isSharing = false;
 
+  String _buildShareLink() {
+    final encodedTitle = Uri.encodeComponent(widget.blendTitle);
+    return '${BlendShareSheet.landingPageUrl}?ref=blend&title=$encodedTitle';
+  }
+
   String _buildTextRecipe() {
     final isAr = widget.isArabic;
     final buffer = StringBuffer();
     buffer.writeln(
       isAr
-          ? '✨ توليفة عطرية من تطبيق سيّاج | SILLAGE'
-          : '✨ Signature Fragrance Blend via SILLAGE | سيّاج',
+          ? '✨ توليفة عطرية من تطبيق عَطْرَا | ATRA'
+          : '✨ Signature Fragrance Blend via ATRA | عَطْرَا',
     );
     buffer.writeln('━━━━━━━━━━━━━━━━━━');
     buffer.writeln('🧴 ${widget.blendTitle}');
@@ -92,6 +99,12 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
     }
     buffer.writeln('');
     buffer.writeln('💡 ${widget.protocolSummary}');
+    buffer.writeln('');
+    buffer.writeln(
+      isAr
+          ? '🔗 جرّب التطبيق واصنع خلطتك:\n${_buildShareLink()}'
+          : '🔗 Explore the app & craft your blend:\n${_buildShareLink()}',
+    );
     return buffer.toString().trim();
   }
 
@@ -118,7 +131,7 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
       final Uint8List pngBytes = byteData.buffer.asUint8List();
       final dbDir = await getDatabasesPath();
       final file = File(
-        '$dbDir/sillage_blend_${DateTime.now().millisecondsSinceEpoch}.png',
+        '$dbDir/atra_blend_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(pngBytes);
 
@@ -142,8 +155,8 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
       SnackBar(
         content: Text(
           widget.isArabic
-              ? 'تم نسخ وصفة الخلطة العطرية إلى الحافظة'
-              : 'Blend recipe copied to clipboard',
+              ? 'تم نسخ وصفة الخلطة مع رابط التطبيق إلى الحافظة'
+              : 'Blend recipe & app link copied to clipboard',
         ),
       ),
     );
@@ -220,7 +233,7 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'SILLAGE  |  سيّاج',
+                              'ATRA  |  عَطْرَا',
                               style: TextStyle(
                                 color: Color(0xFFD4AF37),
                                 fontSize: 12,
@@ -362,6 +375,28 @@ class _BlendShareSheetState extends State<BlendShareSheet> {
                             fontSize: 12,
                             height: 1.5,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Divider(color: Colors.white12, height: 1),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(
+                              Icons.link_rounded,
+                              size: 13,
+                              color: Color(0xFFD4AF37),
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'mribrahim2141-code.github.io/SillageApp',
+                              style: TextStyle(
+                                color: Color(0xFFA39E93),
+                                fontSize: 10.5,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
