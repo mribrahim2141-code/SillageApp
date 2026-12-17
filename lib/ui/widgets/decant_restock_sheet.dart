@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../domain/entities/perfume.dart';
 import '../theme/sillage_theme.dart';
+import 'blend_share_sheet.dart';
 import 'liquid_glass_card.dart';
 import 'perfume_bottle_painter.dart';
 
@@ -138,6 +139,11 @@ class _DecantRestockSheetState extends State<DecantRestockSheet> {
     ];
   }
 
+  String _buildRestockLink() {
+    final encodedPerfume = Uri.encodeComponent(widget.perfume.nameEn);
+    return '${BlendShareSheet.landingPageUrl}?ref=restock&type=$_orderType&size=$_selectedSizeCode&perfume=$encodedPerfume';
+  }
+
   String _buildOrderMessage() {
     final isAr = widget.isArabic;
     final p = widget.perfume;
@@ -187,6 +193,12 @@ class _DecantRestockSheetState extends State<DecantRestockSheet> {
           ? 'يرجى إفادتي بالسعر والتوفر مع خيارات التوصيل.'
           : 'Please share current pricing, availability, and delivery options.',
     );
+    buffer.writeln('');
+    buffer.writeln(
+      isAr
+          ? '🔗 رابط الطلب والتطبيق:\n${_buildRestockLink()}'
+          : '🔗 Order & App Link:\n${_buildRestockLink()}',
+    );
     return buffer.toString().trim();
   }
 
@@ -201,8 +213,8 @@ class _DecantRestockSheetState extends State<DecantRestockSheet> {
       SnackBar(
         content: Text(
           widget.isArabic
-              ? 'تم نسخ تفاصيل الطلب إلى الحافظة'
-              : 'Order details copied to clipboard',
+              ? 'تم نسخ تفاصيل الطلب مع الرابط إلى الحافظة'
+              : 'Order details & link copied to clipboard',
         ),
       ),
     );
